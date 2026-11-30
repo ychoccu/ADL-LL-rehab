@@ -1,0 +1,4212 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>仁濟醫院職業治療部｜ADL互動復康遊戲</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Fonts: Noto Sans HK & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+HK:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans HK"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#F7F2E8',
+              200: '#EDE3D2',
+            },
+            rehab: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #FDFBF7;
+      font-family: "Noto Sans HK", "Inter", system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Three.js 全螢幕自適應畫布 */
+    #threeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* 骨科安全警示全螢幕邊框呼吸動畫 */
+    @keyframes pulseDangerBorder {
+      0%, 100% { box-shadow: inset 0 0 0 12px rgba(220, 38, 38, 0.92), inset 0 0 55px rgba(220, 38, 38, 0.5); }
+      50% { box-shadow: inset 0 0 0 22px rgba(239, 68, 68, 0.98), inset 0 0 95px rgba(220, 38, 38, 0.72); }
+    }
+    @keyframes pulseAmberBorder {
+      0%, 100% { box-shadow: inset 0 0 0 12px rgba(217, 119, 6, 0.88), inset 0 0 50px rgba(217, 119, 6, 0.45); }
+      50% { box-shadow: inset 0 0 0 20px rgba(245, 158, 11, 0.96), inset 0 0 85px rgba(217, 119, 6, 0.68); }
+    }
+    .safety-border-red {
+      animation: pulseDangerBorder 0.85s infinite ease-in-out;
+    }
+    .safety-border-amber {
+      animation: pulseAmberBorder 0.85s infinite ease-in-out;
+    }
+
+    /* 彈出強調動畫 */
+    @keyframes popBounce {
+      0% { transform: scale(0.55); opacity: 0; }
+      72% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 鏡像鏡頭預覽 */
+    .mirror-view {
+      transform: scaleX(-1);
+    }
+
+    /* 柔和捲軸 */
+    .soft-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .soft-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-cream-50 text-slate-800">
+
+  <!-- =====================================================================
+       全局提示訊息條（Toast Notification，絕不使用 alert()）
+       ===================================================================== -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-xl"></div>
+
+  <!-- =====================================================================
+       畫面一：治療師 10 秒快速設定畫面（Setup Screen）
+       ===================================================================== -->
+  <div id="setupScreen" class="fixed inset-0 z-40 overflow-y-auto soft-scroll bg-gradient-to-br from-cream-50 via-cream-100 to-rehab-50 p-4 md:p-6 flex items-start lg:items-center justify-center">
+    <div class="w-full max-w-6xl bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-cream-200 p-5 md:p-7 my-auto">
+
+      <!-- 頁首標題 -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-rehab-500 to-rehab-700 text-white flex items-center justify-center shadow-lg shrink-0 text-3xl">
+            🏠
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="px-3 py-0.5 rounded-full bg-rehab-50 text-rehab-700 font-bold text-xs md:text-sm border border-rehab-200">
+                骨科復康專用
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs border border-amber-200">
+                醫院格仔褲＋長柄夾升級版 • 活動時限 + 屈髖敏感度自選
+              </span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight leading-snug">
+              <span class="block">仁濟醫院職業治療部</span>
+              <span class="block text-rehab-700">ADL互動復康遊戲</span>
+            </h1>
+          </div>
+        </div>
+        <div class="px-4 py-2 rounded-2xl bg-cream-100 border border-cream-200 text-right self-start md:self-center shrink-0">
+          <div class="text-xs font-semibold text-slate-500">訓練日期 (DD/MM/YYYY)</div>
+          <div id="setupDateDisplay" class="text-lg font-extrabold text-slate-800 tracking-wide">--/--/----</div>
+        </div>
+      </div>
+
+      <!-- 主設定網格 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+
+        <!-- 左欄：病人資訊、患側與三大安全保護盾 -->
+        <div class="lg:col-span-5 space-y-4">
+
+          <!-- 匿名病人編號 + 患側選擇 -->
+          <div class="bg-cream-50 rounded-2xl p-4 border border-cream-200 space-y-3.5">
+            <div>
+              <label for="patientRefInput" class="block text-base font-extrabold text-slate-800 mb-1">
+                匿名病人編號
+              </label>
+              <input
+                id="patientRefInput"
+                type="text"
+                value="P01"
+                maxlength="20"
+                placeholder="例如：P01"
+                class="w-full text-xl font-black px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white focus:border-rehab-600 focus:outline-none transition"
+              />
+              <p class="mt-1.5 text-xs md:text-sm font-bold text-rose-700 flex items-center gap-1.5">
+                <span>🔒</span>
+                <span>切勿輸入病人全名或身份證號碼（保障私隱）</span>
+              </p>
+            </div>
+
+            <div class="pt-2 border-t border-cream-200">
+              <div class="text-base font-extrabold text-slate-800 mb-2">患側選擇（手術或受傷邊）</div>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="btnSideLeft" data-side="left"
+                  class="side-btn py-3 px-4 rounded-2xl border-2 text-lg font-black transition flex items-center justify-center gap-2 bg-rehab-600 text-white border-rehab-700 shadow-md">
+                  <span>🦵</span><span>左腳</span>
+                </button>
+                <button type="button" id="btnSideRight" data-side="right"
+                  class="side-btn py-3 px-4 rounded-2xl border-2 text-lg font-black transition flex items-center justify-center gap-2 bg-white text-slate-700 border-slate-300 hover:border-rehab-500">
+                  <span>🦵</span><span>右腳</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 骨科安全保護盾設定區 -->
+          <div class="bg-rose-50/75 rounded-2xl p-4 border-2 border-rose-200 space-y-3.5">
+
+            <!-- 保護盾 1：THR 90° 屈髖保護盾（含角度滑桿 + 敏感度 1s/2s/5s 自選） -->
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-base md:text-lg font-black text-rose-900 flex items-center gap-1.5">
+                    <span>🛡️</span>
+                    <span>THR 90° 屈髖安全保護盾</span>
+                  </div>
+                  <p class="text-xs text-rose-800/80">監察過度彎腰，可自選緩衝敏感度防過度提醒</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input id="thrShieldToggle" type="checkbox" checked class="sr-only peer" />
+                  <div class="w-14 h-8 bg-slate-300 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-rose-600 shadow-inner"></div>
+                </label>
+              </div>
+
+              <div id="thrSliderContainer" class="mt-2.5 pt-2.5 border-t border-rose-200/80 space-y-3">
+                <!-- 角度上限滑桿 -->
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-sm font-bold text-slate-700">最大允許屈髖角度（80°–100°）</span>
+                    <span id="thrThresholdValue" class="px-2.5 py-0.5 rounded-xl bg-rose-600 text-white font-black text-base">90°</span>
+                  </div>
+                  <input id="thrThresholdSlider" type="range" min="80" max="100" step="1" value="90"
+                    class="w-full h-2.5 bg-rose-200 rounded-lg appearance-none cursor-pointer accent-rose-600" />
+                  <div class="flex justify-between text-[11px] font-bold text-slate-500 mt-0.5">
+                    <span>80°（較嚴格）</span>
+                    <span>90°（標準 THR）</span>
+                    <span>100°（較寬鬆）</span>
+                  </div>
+                </div>
+
+                <!-- NEW：敏感度／持續超標緩衝時間自選（1秒 / 2秒 / 5秒） -->
+                <div class="pt-2 border-t border-rose-200/70">
+                  <div class="text-sm font-extrabold text-rose-950 mb-1.5 flex items-center gap-1.5">
+                    <span>⏱️</span>
+                    <span>屈髖保護敏感度（持續超標緩衝時間）</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-sens="1"
+                      class="sens-btn py-2 px-2 rounded-xl border-2 text-center transition bg-white text-slate-700 border-rose-200 hover:border-rose-400">
+                      <div class="text-base font-black">1 秒</div>
+                      <div class="text-[11px] font-bold opacity-85">嚴格即時</div>
+                    </button>
+                    <button type="button" data-sens="2"
+                      class="sens-btn py-2 px-2 rounded-xl border-2 text-center transition bg-rose-600 text-white border-rose-700 shadow-md">
+                      <div class="text-base font-black">2 秒</div>
+                      <div class="text-[11px] font-bold opacity-95">平衡建議</div>
+                    </button>
+                    <button type="button" data-sens="5"
+                      class="sens-btn py-2 px-2 rounded-xl border-2 text-center transition bg-white text-slate-700 border-rose-200 hover:border-rose-400">
+                      <div class="text-base font-black">5 秒</div>
+                      <div class="text-[11px] font-bold opacity-85">寬鬆防誤報</div>
+                    </button>
+                  </div>
+                  <p class="mt-1.5 text-[11px] leading-relaxed font-semibold text-rose-900/80">
+                    💡 屈髖持續超過上限達指定秒數先會觸發紅燈及語音提示，避免因短暫動作過度提醒長者。
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 保護盾 2：THR 防髖內收過中線保護盾 -->
+            <div class="pt-3 border-t border-rose-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-base md:text-lg font-black text-rose-900 flex items-center gap-1.5">
+                  <span>🚫</span>
+                  <span>THR 防髖內收過中線保護盾</span>
+                </div>
+                <p class="text-xs text-rose-800/85">實時監察患側膝蓋及足踝有否拗過骨盆中線或翹腳</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input id="adductionShieldToggle" type="checkbox" checked class="sr-only peer" />
+                <div class="w-14 h-8 bg-slate-300 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-rose-600 shadow-inner"></div>
+              </label>
+            </div>
+
+            <!-- 保護盾 3：純坐姿模式（關卡二適用） -->
+            <div class="pt-3 border-t border-rose-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-base font-extrabold text-amber-900 flex items-center gap-1.5">
+                  <span>🪑</span>
+                  <span>純坐姿模式（關卡二適用）</span>
+                </div>
+                <p class="text-xs text-amber-800/85">開啟後關卡二不要求企起身，全程坐穩伸手取物</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input id="seatedOnlyToggle" type="checkbox" class="sr-only peer" />
+                <div class="w-14 h-8 bg-slate-300 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-amber-600 shadow-inner"></div>
+              </label>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 右欄：活動時限設定、三大 3D 復康關卡及啟動按鈕 -->
+        <div class="lg:col-span-7 space-y-4 flex flex-col justify-between">
+
+          <!-- NEW：活動時限設定（4 個大型單選按鈕卡片） -->
+          <div class="bg-cream-50 rounded-2xl p-4 border border-cream-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="text-base md:text-lg font-extrabold text-slate-800 flex items-center gap-1.5">
+                <span>⏱️</span>
+                <span>活動時限設定</span>
+              </div>
+              <span class="text-xs font-bold text-rehab-700 bg-rehab-50 px-2.5 py-0.5 rounded-full border border-rehab-200">
+                定時模式任務自動循環，時間到自動結算
+              </span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button type="button" data-limit="0"
+                class="limit-btn py-3 px-2 rounded-2xl border-2 text-center transition bg-rehab-600 text-white border-rehab-700 shadow-md">
+                <div class="text-lg font-black">無限時間</div>
+                <div class="text-[11px] font-bold opacity-90 mt-0.5">完成組數結束</div>
+              </button>
+              <button type="button" data-limit="5"
+                class="limit-btn py-3 px-2 rounded-2xl border-2 text-center transition bg-white text-slate-800 border-slate-300 hover:border-rehab-500">
+                <div class="text-lg font-black">5 分鐘</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-0.5">倒數 05:00</div>
+              </button>
+              <button type="button" data-limit="10"
+                class="limit-btn py-3 px-2 rounded-2xl border-2 text-center transition bg-white text-slate-800 border-slate-300 hover:border-rehab-500">
+                <div class="text-lg font-black">10 分鐘</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-0.5">倒數 10:00</div>
+              </button>
+              <button type="button" data-limit="15"
+                class="limit-btn py-3 px-2 rounded-2xl border-2 text-center transition bg-white text-slate-800 border-slate-300 hover:border-rehab-500">
+                <div class="text-lg font-black">15 分鐘</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-0.5">倒數 15:00</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 選擇訓練關卡（3 大 3D 模組） -->
+          <div class="bg-cream-50 rounded-2xl p-4 border border-cream-200">
+            <div class="text-base md:text-lg font-extrabold text-slate-800 mb-2.5">選擇 3D 功能性 ADL 訓練關卡</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+              <!-- 關卡一 -->
+              <button type="button" id="cardLevel1" data-level="1"
+                class="level-card text-left p-3.5 rounded-2xl border-2 transition-all bg-rehab-50 border-rehab-600 ring-2 ring-rehab-500/30 shadow-md flex flex-col justify-between relative">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded-lg bg-rehab-600 text-white text-xs font-extrabold">關卡一</span>
+                    <span class="text-2xl">👖</span>
+                  </div>
+                  <div class="text-lg font-black text-slate-900 leading-tight">安全穿脫長褲訓練</div>
+                  <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    醫院格仔長褲完整穿脫 ADL（共 8 步，先著後除）：支援徒手或長柄夾（Reacher）輔助安全穿脫。
+                  </p>
+                </div>
+              </button>
+
+              <!-- 關卡二 -->
+              <button type="button" id="cardLevel2" data-level="2"
+                class="level-card text-left p-3.5 rounded-2xl border-2 transition-all bg-white border-slate-300 hover:border-rehab-500 flex flex-col justify-between relative">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white text-xs font-extrabold">關卡二</span>
+                    <span class="text-2xl">☕</span>
+                  </div>
+                  <div class="text-lg font-black text-slate-900 leading-tight">屋企安全取物訓練</div>
+                  <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    居家平衡與起立取物（無限 6 件／定時循環）：拎起茶杯、毛巾等日用品，每 3 件起立挑戰。
+                  </p>
+                </div>
+              </button>
+
+              <!-- 關卡三 -->
+              <button type="button" id="cardLevel3" data-level="3"
+                class="level-card text-left p-3.5 rounded-2xl border-2 transition-all bg-white border-slate-300 hover:border-rehab-500 flex flex-col justify-between relative">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">關卡三</span>
+                    <span class="text-2xl">👟</span>
+                  </div>
+                  <div class="text-lg font-black text-slate-900 leading-tight">使用長柄鞋抽安全著鞋襪</div>
+                  <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    穿襪輔助器＋長柄鞋抽（無限 2 對／定時循環）：背脊挺直、雙腳微開穿好襪與防滑鞋。
+                  </p>
+                </div>
+              </button>
+
+            </div>
+
+            <!-- NEW：關卡一醫院格仔長褲穿脫輔助選項（徒手 vs 長柄夾 Reacher） -->
+            <div id="reacherOptionBox" class="mt-3 pt-3 border-t border-cream-200 transition-opacity">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="text-sm md:text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <span>🦾</span>
+                  <span>關卡一穿脫方式（醫院格仔長褲）</span>
+                </div>
+                <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  配合醫院實景格仔褲與綠色「L」碼標籤
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" id="btnReacherOn" data-reacher="true"
+                  class="reacher-btn py-2.5 px-3 rounded-2xl border-2 text-left transition bg-emerald-600 text-white border-emerald-700 shadow-md flex items-center gap-3">
+                  <span class="text-2xl shrink-0">🦾</span>
+                  <div>
+                    <div class="text-sm md:text-base font-black leading-tight">使用長柄夾（Reacher）輔助</div>
+                    <div class="text-[11px] font-bold opacity-90 mt-0.5">著褲第 1 步同除褲第 8 步用長柄夾幫患側腳套入同褪出褲管，全程唔使彎腰</div>
+                  </div>
+                </button>
+                <button type="button" id="btnReacherOff" data-reacher="false"
+                  class="reacher-btn py-2.5 px-3 rounded-2xl border-2 text-left transition bg-white text-slate-800 border-slate-300 hover:border-emerald-500 flex items-center gap-3">
+                  <span class="text-2xl shrink-0">🙌</span>
+                  <div>
+                    <div class="text-sm md:text-base font-black leading-tight">徒手安全穿脫長褲訓練</div>
+                    <div class="text-[11px] font-bold text-slate-500 mt-0.5">雙手直接穿脫褲管並保持安全屈髖角度</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 語音測試與雙模式直接啟動大按鈕 -->
+          <div class="space-y-3 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" id="btnStartCamera"
+                class="py-4 px-4 rounded-2xl bg-gradient-to-r from-rehab-600 to-emerald-600 hover:from-rehab-700 hover:to-emerald-700 text-white font-black text-lg md:text-xl transition flex flex-col items-center justify-center gap-0.5 shadow-lg shadow-rehab-600/30 active:scale-[0.98]">
+                <span class="flex items-center gap-2"><span>📷</span><span>開啟鏡頭開始訓練</span></span>
+                <span class="text-xs font-bold opacity-90">本地 AI 骨架追蹤（絕不上傳影像）</span>
+              </button>
+              <button type="button" id="btnStartSim"
+                class="py-4 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-black text-lg md:text-xl transition flex flex-col items-center justify-center gap-0.5 shadow-lg shadow-indigo-600/25 active:scale-[0.98]">
+                <span class="flex items-center gap-2"><span>🖱️</span><span>無鏡頭模擬測試模式</span></span>
+                <span class="text-xs font-bold opacity-90">滑鼠／觸控直接預覽與示範</span>
+              </button>
+            </div>
+
+            <button type="button" id="btnTestVoice"
+              class="w-full py-3 px-4 rounded-2xl border-2 border-rehab-600 bg-white hover:bg-rehab-50 text-rehab-800 font-extrabold text-base transition flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]">
+              <span>🔊</span>
+              <span>測試香港廣東話語音（解鎖 iOS Safari 聲音權限）</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 底部提示列 -->
+      <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm text-slate-500">
+        <span>💡 擺放貼士：鏡頭置於病人斜前方 35°–45°（胸口高度），能同時精準監察屈髖角度與雙腳中線。</span>
+        <span id="voiceStatusLabel" class="font-bold text-rehab-700">語音引擎準備就緒（優先使用 zh-HK 香港廣東話）</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       畫面二：3D 遊戲主畫面與長者友善 HUD（Game Screen）
+       ===================================================================== -->
+  <div id="gameScreen" class="hidden fixed inset-0 z-20 overflow-hidden bg-cream-100">
+
+    <!-- Three.js 全螢幕 3D 畫布 -->
+    <canvas id="threeCanvas"></canvas>
+
+    <!-- 骨科安全警示全螢幕邊框層 -->
+    <div id="safetyBorderOverlay" class="pointer-events-none fixed inset-0 z-30 hidden"></div>
+
+    <!-- 骨科安全警示特大置中提示卡 -->
+    <div id="safetyWarningCard" class="pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-40 hidden flex justify-center px-4">
+      <div id="safetyWarningInner" class="bg-red-600/95 text-white rounded-3xl px-7 py-6 shadow-2xl border-4 border-white max-w-2xl text-center animate-pop">
+        <div class="text-3xl sm:text-4xl md:text-5xl font-black tracking-wide mb-2" id="safetyWarningTitle">⚠️ 小心！唔好彎腰太低！</div>
+        <div class="text-lg sm:text-xl md:text-2xl font-bold text-red-50" id="safetyWarningSub">伸直少少背脊，用輔助器幫手呀！計分暫停中</div>
+      </div>
+    </div>
+
+    <!-- 頂部 HUD 狀態列 -->
+    <div class="fixed top-0 inset-x-0 z-30 p-2.5 md:p-4 pointer-events-none">
+      <div class="max-w-7xl mx-auto flex flex-col gap-2">
+
+        <!-- 第一行：即時指標膠囊與控制按鈕 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+          <!-- 左側臨床狀態膠囊 -->
+          <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
+            <!-- NEW：活動計時器徽章（倒數／正向計時） -->
+            <div id="hudTimerPill" class="bg-slate-900/95 backdrop-blur px-3.5 py-1.5 rounded-2xl shadow-md border-2 border-slate-700 text-white flex items-center gap-1.5 transition-all">
+              <span class="text-base md:text-lg">⏱️</span>
+              <span id="hudTimerText" class="font-black text-sm md:text-lg tracking-wide">無限時間｜已練 00:00</span>
+            </div>
+
+            <div class="bg-white/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border border-slate-200 flex items-center gap-2">
+              <span id="hudLevelBadge" class="px-2 py-0.5 rounded-lg bg-rehab-600 text-white text-xs font-extrabold">關卡一</span>
+              <span id="hudPatientBadge" class="font-extrabold text-slate-800 text-sm md:text-base">P01</span>
+              <span class="text-slate-300">|</span>
+              <span id="hudProgressText" class="font-black text-rehab-700 text-sm md:text-base">第 1 / 3 組</span>
+            </div>
+
+            <!-- 得分 -->
+            <div class="bg-amber-50/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border border-amber-200 flex items-center gap-1.5">
+              <span class="text-lg">⭐</span>
+              <span id="hudScoreText" class="font-black text-amber-800 text-sm md:text-base">0 分</span>
+            </div>
+
+            <!-- 即時屈髖角度＋敏感度＋安全燈號膠囊 -->
+            <div id="hudHipPill" class="bg-emerald-50/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-emerald-400 flex items-center gap-1.5 transition-colors">
+              <span id="hudHipStatusLabel" class="font-black text-emerald-800 text-xs md:text-sm">🟢 安全</span>
+              <span class="text-slate-300">|</span>
+              <span class="font-bold text-slate-700 text-xs md:text-sm">屈髖：</span>
+              <span id="hudHipAngle" class="font-black text-emerald-800 text-base md:text-lg">75°</span>
+              <span id="hudHipSensTag" class="hidden sm:inline text-[11px] font-extrabold text-slate-600 bg-white/80 px-1.5 py-0.5 rounded-lg border border-slate-200">上限 90°｜靈敏度 2秒</span>
+            </div>
+
+            <!-- 雙腳中線安全狀態膠囊 -->
+            <div id="hudMidlinePill" class="bg-emerald-50/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-emerald-400 flex items-center gap-1.5 transition-colors">
+              <span class="font-bold text-slate-700 text-xs md:text-sm">中線：</span>
+              <span id="hudMidlineStatus" class="font-black text-emerald-800 text-xs md:text-sm">🟢 正常分開</span>
+            </div>
+          </div>
+
+          <!-- 右側快捷控制按鈕 -->
+          <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
+            <button type="button" id="btnHudMute"
+              class="bg-white/95 hover:bg-slate-100 text-slate-800 font-bold text-xs md:text-sm px-3 py-2 rounded-2xl shadow-md border border-slate-200 flex items-center gap-1.5 transition active:scale-95">
+              <span id="hudMuteIcon">🔊</span>
+              <span class="hidden sm:inline" id="hudMuteLabel">廣東話：開</span>
+            </button>
+
+            <button type="button" id="btnHudPrivacy"
+              class="bg-white/95 hover:bg-slate-100 text-slate-800 font-bold text-xs md:text-sm px-3 py-2 rounded-2xl shadow-md border border-slate-200 flex items-center gap-1.5 transition active:scale-95">
+              <span>🛡️</span>
+              <span id="hudPrivacyLabel">私隱骨架：關</span>
+            </button>
+
+            <button type="button" id="btnHudToggleMode"
+              class="bg-white/95 hover:bg-slate-100 text-rehab-800 font-extrabold text-xs md:text-sm px-3 py-2 rounded-2xl shadow-md border border-rehab-200 flex items-center gap-1 transition active:scale-95">
+              <span id="hudModeIcon">🖱️</span>
+              <span id="hudModeLabel">轉模擬模式</span>
+            </button>
+
+            <button type="button" id="btnEndSession"
+              class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs md:text-sm px-3.5 py-2 rounded-2xl shadow-md flex items-center gap-1.5 transition active:scale-95">
+              <span>📋</span>
+              <span>提早結束並睇報告</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- NEW：屈髖敏感度動態緩衝進度條（未滿指定秒數前溫和提示，坐直即歸零絕不響警報） -->
+        <div id="hipBufferBanner" class="hidden flex justify-center md:pr-56">
+          <div class="pointer-events-auto bg-amber-50/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl shadow-xl px-4 py-2 max-w-3xl w-full">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm md:text-base font-black text-amber-950 mb-1">
+              <span class="flex items-center gap-1.5">
+                <span>🟡</span>
+                <span>⚠️ 偵測到彎腰過深：</span>
+                <span id="hipBufferTimerText" class="px-2 py-0.5 rounded-lg bg-amber-200 text-amber-950">0.0秒 / 2.0秒</span>
+              </span>
+              <span class="text-xs sm:text-sm font-extrabold text-emerald-700">坐直背脊即自動取消，唔會響警報！</span>
+            </div>
+            <div class="w-full h-3 bg-amber-200/80 rounded-full overflow-hidden">
+              <div id="hipBufferBarFill" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-75" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二行：長者友善特大廣東話指引橫幅（預留右側 PiP 空間） -->
+        <div class="flex justify-center md:pr-56">
+          <div id="instructionBanner" class="pointer-events-auto bg-white/95 backdrop-blur-md border-2 border-rehab-500 rounded-3xl shadow-xl px-4 py-2.5 md:px-6 md:py-3 max-w-4xl w-full flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="instructionStepIcon" class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-rehab-100 text-rehab-800 font-black text-xl md:text-2xl flex items-center justify-center shrink-0">
+                1
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="instructionTag" class="text-xs font-extrabold text-rehab-700 bg-rehab-50 px-2 py-0.5 rounded-lg border border-rehab-200">步驟指引</span>
+                  <span id="standUpBadge" class="hidden text-xs font-black text-amber-900 bg-amber-200 px-2 py-0.5 rounded-lg animate-pulse">⬆️ 起立取物挑戰</span>
+                  <span id="reacherBadge" class="hidden text-xs font-black text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-lg border border-emerald-300">🦾 長柄夾（Reacher）輔助中</span>
+                  <span id="shoehornBadge" class="hidden text-xs font-black text-indigo-900 bg-indigo-100 px-2 py-0.5 rounded-lg border border-indigo-300">🦯 長柄鞋抽已啟動</span>
+                </div>
+                <div id="instructionText" class="text-lg sm:text-xl md:text-2xl font-black text-slate-900 leading-snug mt-0.5">
+                  坐定定，準備開始今日嘅復康訓練！
+                </div>
+              </div>
+            </div>
+            <button type="button" id="btnRepeatPrompt" title="再聽一次廣東話提示"
+              class="shrink-0 w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-rehab-50 hover:bg-rehab-100 border border-rehab-200 text-rehab-800 text-2xl flex items-center justify-center transition active:scale-95">
+              🗣️
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 右上角 PiP 鏡像骨架＋骨盆中線預覽卡（鏡頭與模擬模式皆提供即時中線檢視） -->
+    <div id="pipCard" class="fixed right-3 top-28 md:top-20 z-30 w-44 sm:w-52 bg-slate-900/95 rounded-2xl p-2 shadow-2xl border-2 border-slate-700 overflow-hidden transition-colors">
+      <div class="flex items-center justify-between px-1 pb-1 text-[11px] font-bold text-slate-200">
+        <span class="flex items-center gap-1.5">
+          <span id="camStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="camStatusText">本地 AI 追蹤</span>
+        </span>
+        <span id="pipMidlineBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600/80 text-white font-extrabold">中線安全</span>
+      </div>
+      <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-xl overflow-hidden">
+        <video id="webcamVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover mirror-view"></video>
+        <canvas id="skeletonCanvas" class="absolute inset-0 w-full h-full object-cover mirror-view"></canvas>
+        <div id="privacyBadge" class="hidden absolute bottom-1 left-1 bg-slate-900/90 text-teal-300 text-[10px] font-bold px-1.5 py-0.5 rounded border border-teal-500/40">
+          🛡️ 私隱骨架模式
+        </div>
+      </div>
+    </div>
+
+    <!-- 目標停留進度提示條 -->
+    <div id="holdProgressWrapper" class="pointer-events-none fixed bottom-28 md:bottom-24 left-1/2 -translate-x-1/2 z-30 hidden">
+      <div class="bg-white/95 backdrop-blur rounded-2xl px-5 py-2.5 shadow-xl border-2 border-rehab-500 flex items-center gap-3 min-w-[260px]">
+        <span class="text-2xl">✨</span>
+        <div class="flex-1">
+          <div class="text-sm font-extrabold text-rehab-800 mb-1">保持穩定，好快完成！</div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div id="holdProgressBar" class="h-full bg-gradient-to-r from-rehab-500 to-emerald-500 transition-all duration-75" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 慶祝讚美浮動橫幅 -->
+    <div id="praiseBanner" class="pointer-events-none fixed bottom-36 left-1/2 -translate-x-1/2 z-40 hidden w-[92%] max-w-2xl text-center">
+      <div class="inline-block bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xl sm:text-2xl md:text-3xl px-7 py-3.5 rounded-3xl shadow-2xl border-4 border-white animate-pop">
+        🌟 <span id="praiseBannerText">做得好呀！好穩陣！</span>
+      </div>
+    </div>
+
+    <!-- 底部浮動「無鏡頭模擬測試控制列」（Demo Mode 顯示） -->
+    <div id="simControlBar" class="hidden fixed bottom-3 inset-x-0 z-30 px-3 pointer-events-none flex justify-center">
+      <div class="pointer-events-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-2 border-rehab-300 px-4 py-2.5 max-w-6xl w-full flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm">
+          <span class="font-extrabold text-rehab-800 flex items-center gap-1.5">
+            <span>🧪 無鏡頭模擬測試：</span>
+            <span class="text-slate-700 font-bold">拖曳畫面移動雙手／長柄夾／鞋抽；點擊下方開關測試 1s/2s/5s 屈髖緩衝與過中線警示</span>
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
+          <button type="button" id="btnSimAutoStep"
+            class="px-3 py-2 rounded-xl bg-rehab-600 hover:bg-rehab-700 text-white font-extrabold text-xs md:text-sm transition shadow-sm active:scale-95">
+            ⚡ 一鍵完成目前步驟
+          </button>
+          <button type="button" id="btnSimTriggerHip"
+            class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-xs md:text-sm border-2 border-rose-300 transition active:scale-95">
+            🔴 切換模擬屈髖超標 (&gt;90°)
+          </button>
+          <button type="button" id="btnSimTriggerAdduction"
+            class="px-3 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-900 font-extrabold text-xs md:text-sm border-2 border-red-300 transition active:scale-95">
+            🔴 模擬患側腳過中線／翹腳
+          </button>
+          <button type="button" id="btnSimTriggerLean"
+            class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs md:text-sm border-2 border-amber-300 transition active:scale-95">
+            🟡 模擬軀幹過度前傾
+          </button>
+          <button type="button" id="btnSimResetSafe"
+            class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold text-xs md:text-sm border-2 border-emerald-300 transition active:scale-95">
+            🟢 恢復安全姿勢
+          </button>
+          <button type="button" id="btnSimFastForward10s"
+            class="hidden px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs md:text-sm shadow-sm transition active:scale-95">
+            ⏩ 快進剩餘 10 秒
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =====================================================================
+       畫面三：課堂完結臨床成績表（Clinical Report Modal）
+       ===================================================================== -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 overflow-y-auto soft-scroll bg-slate-900/65 backdrop-blur-sm p-4 md:p-6 flex items-start md:items-center justify-center">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-cream-200 p-5 md:p-8 my-auto animate-pop">
+
+      <!-- 頁首 -->
+      <div class="text-center pb-4 border-b border-slate-200">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rehab-50 text-rehab-700 font-extrabold text-xs md:text-sm border border-rehab-200 mb-2">
+          <span>📋</span>
+          <span>今日復康成績表（OT 臨床報告）</span>
+        </div>
+        <div id="reportStars" class="text-4xl md:text-5xl tracking-widest my-1">⭐⭐⭐</div>
+        <h2 id="reportPraiseLine" class="text-2xl md:text-3xl font-black text-slate-900">
+          做得非常出色呀老友記！
+        </h2>
+      </div>
+
+      <!-- 基本資料列（新增：活動時限、實際訓練時間與屈髖敏感度設定） -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
+        <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200">
+          <div class="text-xs font-bold text-slate-500">訓練日期 (DD/MM/YYYY)</div>
+          <div id="repDate" class="text-base font-black text-slate-900 mt-0.5">--/--/----</div>
+        </div>
+        <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200">
+          <div class="text-xs font-bold text-slate-500">匿名編號 / 患側</div>
+          <div id="repPatient" class="text-base font-black text-slate-900 mt-0.5">P01（左腳）</div>
+        </div>
+        <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200">
+          <div class="text-xs font-bold text-slate-500">訓練關卡</div>
+          <div id="repLevelName" class="text-sm font-black text-slate-900 mt-0.5">關卡一：安全著長褲</div>
+        </div>
+        <div class="bg-indigo-50/80 rounded-2xl p-3 border border-indigo-200">
+          <div class="text-xs font-bold text-indigo-700">活動時限 / 實際時間</div>
+          <div id="repTimeLimitActual" class="text-base font-black text-indigo-950 mt-0.5">無限時間 / 02:30</div>
+        </div>
+        <div class="bg-rose-50/80 rounded-2xl p-3 border border-rose-200">
+          <div class="text-xs font-bold text-rose-700">屈髖保護敏感度設定</div>
+          <div id="repHipSensitivity" class="text-base font-black text-rose-950 mt-0.5">上限 90°｜2 秒緩衝</div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200">
+          <div class="text-xs font-bold text-amber-700">完成進度 / 總得分</div>
+          <div id="repScore" class="text-base md:text-lg font-black text-amber-900 mt-0.5">3 組 / 300 分</div>
+        </div>
+      </div>
+
+      <!-- 5 項核心臨床數據指標網格（含新增：患側腳過中線／內收警示） -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4">
+        <div class="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200 text-center">
+          <div class="text-xs font-bold text-emerald-700">整體安全合規率</div>
+          <div id="repCompliance" class="text-2xl md:text-3xl font-black text-emerald-800 mt-1">100%</div>
+          <div class="text-[11px] text-emerald-700/80 mt-0.5">無觸犯禁忌比例</div>
+        </div>
+        <div class="bg-rose-50 rounded-2xl p-3.5 border border-rose-200 text-center">
+          <div class="text-xs font-bold text-rose-700">屈髖超標警示</div>
+          <div id="repHipAlerts" class="text-2xl md:text-3xl font-black text-rose-700 mt-1">0 次</div>
+          <div id="repHipThreshNote" class="text-[11px] text-rose-700/80 mt-0.5">上限 90°</div>
+        </div>
+        <div class="bg-red-50 rounded-2xl p-3.5 border-2 border-red-300 text-center">
+          <div class="text-xs font-extrabold text-red-800">患側過中線／內收</div>
+          <div id="repAdductionAlerts" class="text-2xl md:text-3xl font-black text-red-700 mt-1">0 次</div>
+          <div class="text-[11px] text-red-700/85 mt-0.5">THR 防翹腳偵測</div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-3.5 border border-amber-200 text-center">
+          <div class="text-xs font-bold text-amber-800">軀幹前傾防跌</div>
+          <div id="repLeanAlerts" class="text-2xl md:text-3xl font-black text-amber-700 mt-1">0 次</div>
+          <div class="text-[11px] text-amber-800/80 mt-0.5">前傾 &gt;42°</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-sky-50 rounded-2xl p-3.5 border border-sky-200 text-center">
+          <div class="text-xs font-bold text-sky-800">最大安全屈髖 AROM</div>
+          <div id="repMaxArom" class="text-2xl md:text-3xl font-black text-sky-800 mt-1">82°</div>
+          <div class="text-[11px] text-sky-700/80 mt-0.5">安全範圍估計值</div>
+        </div>
+      </div>
+
+      <!-- 臨床文字紀錄預覽 -->
+      <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+        <div class="text-xs font-bold text-slate-500 mb-1">OT 臨床文字紀錄預覽（可直接貼入病歷系統）</div>
+        <pre id="repClinicalPreview" class="text-xs sm:text-sm font-mono text-slate-700 whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+
+      <!-- 匯出與操作按鈕 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+        <button type="button" id="btnCopySummary"
+          class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-base transition flex items-center justify-center gap-2 shadow-md active:scale-95">
+          <span>📋</span>
+          <span>複製臨床紀錄文字</span>
+        </button>
+        <button type="button" id="btnExportCsv"
+          class="py-3.5 px-4 rounded-2xl bg-rehab-600 hover:bg-rehab-700 text-white font-extrabold text-base transition flex items-center justify-center gap-2 shadow-md active:scale-95">
+          <span>📊</span>
+          <span>下載 Excel CSV 報表</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+        <button type="button" id="btnReplayLevel"
+          class="py-3 px-4 rounded-2xl bg-rehab-50 hover:bg-rehab-100 text-rehab-800 font-extrabold text-base border border-rehab-300 transition active:scale-95">
+          ▶ 再玩多次
+        </button>
+        <button type="button" id="btnBackToSetup"
+          class="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base border border-slate-300 transition active:scale-95">
+          ⚙️ 返回設定頁
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       核心 JavaScript 應用程式邏輯
+       ===================================================================== -->
+  <script>
+    'use strict';
+
+    /* =====================================================================
+       1. 日期格式化與通用工具（嚴格採用 DD/MM/YYYY）
+       ===================================================================== */
+    function formatDateDDMMYYYY(date = new Date()) {
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const yyyy = date.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function formatDateFilename(date = new Date()) {
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const yyyy = date.getFullYear();
+      return `${dd}${mm}${yyyy}`;
+    }
+
+    function formatDurationMMSS(totalSec) {
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(Math.floor(totalSec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colorMap = {
+        info: 'bg-slate-800/95 text-white border-slate-600',
+        success: 'bg-emerald-700/95 text-white border-emerald-400',
+        warning: 'bg-amber-600/95 text-white border-amber-300',
+        danger: 'bg-rose-700/95 text-white border-rose-400'
+      };
+      toast.className = `px-5 py-3 rounded-2xl border shadow-xl font-bold text-sm md:text-base text-center animate-pop ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 380);
+      }, 3600);
+    }
+
+    function copyTextSafely(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast('已複製 OT 臨床紀錄文字，可直接貼上使用！', 'success');
+          return;
+        }
+      } catch (err) {
+        console.warn('execCommand copy failed:', err);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('已複製 OT 臨床紀錄文字！', 'success'))
+          .catch(() => showToast('請手動選取文字框內容進行複製。', 'warning'));
+      }
+    }
+
+    /* =====================================================================
+       2. 香港廣東話語音引擎 & Web Audio 柔和音效合成器
+       ===================================================================== */
+    class AudioSpeechEngine {
+      constructor() {
+        this.muted = false;
+        this.audioCtx = null;
+        this.cantoneseVoice = null;
+        this.lastWarningSpokenAt = 0;
+        this.warningCooldownMs = 4000;
+        this.lastInstructionText = '';
+        this.initVoices();
+      }
+
+      initVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const pickVoice = () => {
+          const voices = window.speechSynthesis.getVoices() || [];
+          this.cantoneseVoice =
+            voices.find(v => /zh[-_]?hk/i.test(v.lang) && /sinji|tracy|danny|enhanced|premium/i.test(v.name)) ||
+            voices.find(v => /zh[-_]?hk/i.test(v.lang)) ||
+            voices.find(v => /yue/i.test(v.lang)) ||
+            voices.find(v => /hong\s*kong|cantonese/i.test(v.name)) ||
+            voices.find(v => /^zh/i.test(v.lang)) ||
+            null;
+
+          const statusEl = document.getElementById('voiceStatusLabel');
+          if (statusEl) {
+            statusEl.textContent = this.cantoneseVoice
+              ? `已偵測語音：${this.cantoneseVoice.name} (${this.cantoneseVoice.lang})`
+              : '使用瀏覽器預設香港廣東話 (zh-HK) 語音';
+          }
+        };
+        pickVoice();
+        window.speechSynthesis.onvoiceschanged = pickVoice;
+      }
+
+      unlock() {
+        try {
+          if (!this.audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.audioCtx = new AudioCtx();
+          }
+          if (this.audioCtx && this.audioCtx.state === 'suspended') {
+            this.audioCtx.resume();
+          }
+          if ('speechSynthesis' in window) {
+            const silentUtter = new SpeechSynthesisUtterance('');
+            silentUtter.lang = 'zh-HK';
+            window.speechSynthesis.speak(silentUtter);
+          }
+        } catch (err) {
+          console.warn('Audio unlock warning:', err);
+        }
+      }
+
+      speak(text, { isWarning = false, interrupt = true } = {}) {
+        if (!isWarning) this.lastInstructionText = text;
+        if (this.muted || !('speechSynthesis' in window)) return;
+
+        const now = Date.now();
+        if (isWarning) {
+          if (now - this.lastWarningSpokenAt < this.warningCooldownMs) return;
+          this.lastWarningSpokenAt = now;
+        }
+
+        try {
+          if (interrupt) window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-HK';
+          if (this.cantoneseVoice) utter.voice = this.cantoneseVoice;
+          utter.rate = 0.88;
+          utter.pitch = 1.02;
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          console.warn('Speech error:', err);
+        }
+      }
+
+      repeatLastInstruction() {
+        if (this.lastInstructionText) {
+          this.speak(this.lastInstructionText, { isWarning: false, interrupt: true });
+        }
+      }
+
+      playChime() {
+        if (this.muted || !this.audioCtx) return;
+        try {
+          const now = this.audioCtx.currentTime;
+          [587.33, 880].forEach((f, idx) => {
+            const osc = this.audioCtx.createOscillator();
+            const gain = this.audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.09 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.42);
+            osc.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.45);
+          });
+        } catch (err) {}
+      }
+
+      playCelebration() {
+        if (this.muted || !this.audioCtx) return;
+        try {
+          const now = this.audioCtx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            const osc = this.audioCtx.createOscillator();
+            const gain = this.audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.1 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.55);
+            osc.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.6);
+          });
+        } catch (err) {}
+      }
+
+      playWarningTone() {
+        if (this.muted || !this.audioCtx) return;
+        try {
+          const now = this.audioCtx.currentTime;
+          [0, 0.22].forEach(offset => {
+            const osc = this.audioCtx.createOscillator();
+            const gain = this.audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(340, now + offset);
+            osc.frequency.linearRampToValueAtTime(270, now + offset + 0.15);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.17);
+            osc.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.18);
+          });
+        } catch (err) {}
+      }
+
+      playHoldTick(progress) {
+        if (this.muted || !this.audioCtx) return;
+        try {
+          const now = this.audioCtx.currentTime;
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420 + progress * 260, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.07, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } catch (err) {}
+      }
+    }
+
+    const audioEngine = new AudioSpeechEngine();
+
+    /* =====================================================================
+       3. 全局遊戲與生物力學狀態管理（Game State）
+       ===================================================================== */
+    const state = {
+      // 設定頁參數
+      patientRef: 'P01',
+      sessionDate: formatDateDDMMYYYY(),
+      affectedSide: 'left', // 'left' | 'right'
+      timeLimitMin: 0, // 0 = 無限時間, 5, 10, 15
+      thrShieldEnabled: true,
+      thrThreshold: 90,
+      thrSensitivitySec: 2, // 1, 2, 5 秒緩衝敏感度（預設 2 秒）
+      adductionShieldEnabled: true,
+      seatedOnly: false,
+      useReacher: true, // NEW：關卡一是否使用長柄夾（Reacher）輔助穿醫院格仔長褲
+      level: 1, // 1 = 安全著長褲, 2 = 屋企安全取物, 3 = 使用長柄鞋抽安全著鞋襪
+      trackingMode: 'camera', // 'camera' | 'sim'
+      privacyMode: false,
+
+      // 執行狀態與計時器
+      isRunning: false,
+      startTimeMs: 0,
+      elapsedSec: 0,
+      remainingSec: 0,
+      oneMinWarned: false,
+      timeUpTriggered: false,
+      score: 0,
+      stars: 0,
+
+      // 關卡一進度（無限模式 3 組；定時模式循環進行）
+      l1Round: 1,
+      l1TotalRounds: 3,
+      l1Step: 1,
+      l1TransitionLock: false,
+
+      // 關卡二進度（無限模式 6 件；定時模式循環進行）
+      l2ItemIndex: 0,
+      l2TotalItems: 6,
+      l2CurrentItem: null,
+      l2TransitionLock: false,
+
+      // 關卡三進度（無限模式 2 對；定時模式循環進行）
+      l3Round: 1,
+      l3TotalRounds: 2,
+      l3Step: 1,
+      l3TransitionLock: false,
+
+      // 目標停留計時器
+      holdTimer: 0,
+      holdDuration: 1.0,
+      lastTickStep: 0,
+
+      // 即時生物力學數據
+      liveHipFlexion: 75,
+      liveTrunkLean: 8,
+      liveAdductionRaw: false,
+
+      // 模擬姿勢控制參數
+      simHipFlexion: 75,
+      simTrunkLean: 8,
+      simAdductionActive: false,
+
+      // 持續超標防抖動緩衝計時
+      hipViolationSec: 0,
+      adductionViolationSec: 0,
+      leanViolationSec: 0,
+
+      // 當前警示狀態與統計計數
+      safetyStatus: 'safe', // 'safe' | 'hip_warning' | 'adduction_warning' | 'lean_warning'
+      wasHipAlerting: false,
+      wasAdductionAlerting: false,
+      wasLeanAlerting: false,
+      hipAlertCount: 0,
+      adductionAlertCount: 0,
+      leanAlertCount: 0,
+      safeFrames: 0,
+      totalFrames: 0,
+      maxSafeHipFlexion: 75,
+
+      // 3D 雙手目標座標
+      leftHandTarget: new THREE.Vector3(-0.75, 1.35, 0.95),
+      rightHandTarget: new THREE.Vector3(0.75, 1.35, 0.95),
+      autoStepActive: false
+    };
+
+    const PRAISE_PHRASES = [
+      '做得好呀！好穩陣！',
+      '拎得好靚呀！',
+      '好叻呀老友記！',
+      '身手好靈活喎！',
+      '好穩定，繼續保持！'
+    ];
+
+    /* =====================================================================
+       4. Three.js 3D 香港居家場景與三大關卡模型（RehabScene3D）
+       ===================================================================== */
+    class RehabScene3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0xF6F0E6);
+        this.scene.fog = new THREE.Fog(0xF6F0E6, 10, 22);
+
+        this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 50);
+        this.camera.position.set(0, 2.0, 4.9);
+        this.camera.lookAt(0, 1.05, 0);
+
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        // 互動射線投射
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+        this.dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.95);
+        this.isDragging = false;
+        this.activeDragHand = 'right';
+
+        // 群組容器
+        this.roomGroup = new THREE.Group();
+        this.level1Group = new THREE.Group();
+        this.level2Group = new THREE.Group();
+        this.level3Group = new THREE.Group();
+        this.handsGroup = new THREE.Group();
+        this.particlesGroup = new THREE.Group();
+
+        this.scene.add(this.roomGroup, this.level1Group, this.level2Group, this.level3Group, this.handsGroup, this.particlesGroup);
+
+        this.particles = [];
+        this.l2FlyingItems = [];
+        this.l2PlacedItems = [];
+        this.l2ActiveItemMesh = null;
+        this.clockTime = 0;
+
+        // 長柄鞋抽偏移量（握把在手掌，鞋抽匙頭在下方 0.82 處）
+        this.shoehornTipOffset = new THREE.Vector3(0, -0.82, -0.06);
+        // NEW：長柄夾（Reacher）偏移量（握把在手掌，黃色防滑夾爪在下方 0.84 處）
+        this.reacherTipOffset = new THREE.Vector3(0, -0.84, -0.08);
+        this.reacherClampAmount = 0;
+
+        this.setupLights();
+        this.buildHongKongRoom();
+        this.buildHandOrbsAndShoehorn();
+        this.buildLevel1Assets();
+        this.buildLevel2Assets();
+        this.buildLevel3Assets();
+        this.setupPointerEvents();
+
+        window.addEventListener('resize', () => this.onResize());
+      }
+
+      setupLights() {
+        const hemi = new THREE.HemisphereLight(0xFFFDF5, 0xD6C3A5, 0.88);
+        hemi.position.set(0, 8, 0);
+        this.scene.add(hemi);
+
+        const sun = new THREE.DirectionalLight(0xFFF5E0, 0.95);
+        sun.position.set(-4.2, 6.8, 5.5);
+        sun.castShadow = true;
+        sun.shadow.mapSize.width = 1024;
+        sun.shadow.mapSize.height = 1024;
+        sun.shadow.camera.near = 1;
+        sun.shadow.camera.far = 18;
+        sun.shadow.camera.left = -5;
+        sun.shadow.camera.right = 5;
+        sun.shadow.camera.top = 5;
+        sun.shadow.camera.bottom = -5;
+        this.scene.add(sun);
+
+        const fill = new THREE.DirectionalLight(0xCCFBF1, 0.35);
+        fill.position.set(4, 3, 3);
+        this.scene.add(fill);
+      }
+
+      createWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#D9B382';
+        ctx.fillRect(0, 0, 512, 512);
+        const plankH = 64;
+        for (let y = 0; y < 512; y += plankH) {
+          ctx.fillStyle = (y / plankH) % 2 === 0 ? '#D4AC77' : '#DEC094';
+          ctx.fillRect(0, y, 512, plankH - 2);
+          ctx.fillStyle = 'rgba(130, 85, 40, 0.12)';
+          for (let i = 0; i < 6; i++) {
+            ctx.fillRect(0, y + 8 + i * 9, 512, 2);
+          }
+          ctx.fillStyle = 'rgba(110, 70, 30, 0.25)';
+          ctx.fillRect(0, y + plankH - 2, 512, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 4);
+        return tex;
+      }
+
+      /**
+       * NEW：程序化生成香港公立醫院經典「綠白深黑紅線格仔病服」布紋貼圖
+       * 還原相片中米白底布、深墨綠主格、炭黑交錯細條、暗紅點綴線及棉布織紋
+       */
+      createHospitalPlaidTexture(repeatX = 3, repeatY = 3) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        // 米白色純棉底布
+        ctx.fillStyle = '#EAE8E0';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const drawBands = (isVertical) => {
+          const drawStripe = (pos, width, color) => {
+            ctx.fillStyle = color;
+            if (isVertical) ctx.fillRect(pos, 0, width, 512);
+            else ctx.fillRect(0, pos, 512, width);
+          };
+
+          // 每個格仔循環單位為 128px（共 4x4 格）
+          for (let base = 0; base < 512; base += 128) {
+            // 主深墨綠寬格條（帶半透明營造經緯交織深色節點）
+            drawStripe(base + 4, 34, 'rgba(26, 62, 46, 0.78)');
+            drawStripe(base + 14, 14, 'rgba(18, 34, 27, 0.55)');
+
+            // 窄深墨綠＋黑色細雙線
+            drawStripe(base + 44, 6, 'rgba(24, 54, 40, 0.78)');
+            drawStripe(base + 54, 4, 'rgba(20, 26, 23, 0.75)');
+
+            // 米白間隔中央的標誌性暗紅雙細線
+            drawStripe(base + 74, 3, 'rgba(135, 38, 40, 0.78)');
+            drawStripe(base + 81, 3, 'rgba(135, 38, 40, 0.78)');
+
+            // 副深灰綠交錯細線
+            drawStripe(base + 98, 8, 'rgba(34, 66, 52, 0.68)');
+            drawStripe(base + 110, 4, 'rgba(20, 26, 23, 0.72)');
+            drawStripe(base + 118, 5, 'rgba(32, 62, 48, 0.62)');
+          }
+        };
+
+        drawBands(true);
+        drawBands(false);
+
+        // 輕微斜紋棉布質感（Twill weave）
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        for (let i = -512; i < 1024; i += 6) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 512, 512);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        return tex;
+      }
+
+      /**
+       * NEW：生成米色菱格車線魔術貼拖鞋布面貼圖（還原相片中米黃菱格紋）
+       */
+      createQuiltedSlipperTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#E6D2A2';
+        ctx.fillRect(0, 0, 256, 256);
+
+        ctx.strokeStyle = '#C2A670';
+        ctx.lineWidth = 2.5;
+        const step = 48;
+        for (let i = -256; i < 512; i += step) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 256, 256);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(i + 256, 0);
+          ctx.lineTo(i, 256);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1.5, 1.5);
+        return tex;
+      }
+
+      /**
+       * NEW：生成醫院格仔褲頭標誌性「綠色 L 碼布標籤」貼圖
+       */
+      createGreenLTagTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#16A34A';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#15803D';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 120, 120);
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '900 84px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('L', 64, 68);
+        return new THREE.CanvasTexture(c);
+      }
+
+      /**
+       * NEW：生成長柄夾銀管上的「綠色職業治療部標籤貼紙」貼圖
+       */
+      createOTReacherStickerTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#16A34A';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#ECFDF5';
+        ctx.fillRect(0, 14, 256, 8);
+        ctx.fillRect(0, 234, 256, 8);
+        ctx.save();
+        ctx.translate(128, 128);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 26px "Noto Sans HK", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('職業治療部 OT 專用', 0, -18);
+        ctx.font = 'bold 20px "Noto Sans HK", sans-serif';
+        ctx.fillText('安全長柄輔助夾', 0, 18);
+        ctx.restore();
+        return new THREE.CanvasTexture(c);
+      }
+
+      buildHongKongRoom() {
+        // 木地板
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(14, 12),
+          new THREE.MeshStandardMaterial({ map: this.createWoodTexture(), roughness: 0.72, metalness: 0.05 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        this.roomGroup.add(floor);
+
+        // 柔和米白色牆身
+        const backWall = new THREE.Mesh(
+          new THREE.PlaneGeometry(14, 7),
+          new THREE.MeshStandardMaterial({ color: 0xFAF4E8, roughness: 0.9 })
+        );
+        backWall.position.set(0, 3.5, -2.6);
+        backWall.receiveShadow = true;
+        this.roomGroup.add(backWall);
+
+        // 腳線
+        const baseboard = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 0.18, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xC49A6C, roughness: 0.65 })
+        );
+        baseboard.position.set(0, 0.09, -2.56);
+        this.roomGroup.add(baseboard);
+
+        // 香港家居陽光窗戶
+        const winGroup = new THREE.Group();
+        winGroup.position.set(-2.35, 2.55, -2.54);
+        const skyGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.5), new THREE.MeshBasicMaterial({ color: 0xBAE6FD }));
+        winGroup.add(skyGlass);
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.4 });
+        const topF = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.1, 0.1), frameMat); topF.position.y = 0.78;
+        const botF = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.12, 0.14), frameMat); botF.position.y = -0.78;
+        const leftF = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.66, 0.1), frameMat); leftF.position.x = -1.08;
+        const rightF = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.66, 0.1), frameMat); rightF.position.x = 1.08;
+        const midV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.5, 0.08), frameMat);
+        const midH = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.08), frameMat);
+        winGroup.add(topF, botF, leftF, rightF, midV, midH);
+
+        const curtainMat = new THREE.MeshStandardMaterial({ color: 0x99F6E4, roughness: 0.85 });
+        const curL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.95, 0.12), curtainMat); curL.position.set(-1.18, -0.05, 0.06);
+        const curR = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.95, 0.12), curtainMat); curR.position.set(1.18, -0.05, 0.06);
+        winGroup.add(curL, curR);
+        this.roomGroup.add(winGroup);
+
+        // 小盆栽裝飾
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.16, 0.34, 16),
+          new THREE.MeshStandardMaterial({ color: 0xD97757, roughness: 0.8 })
+        );
+        pot.position.set(2.9, 0.17, -1.9);
+        pot.castShadow = true;
+        this.roomGroup.add(pot);
+
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.7 });
+        for (let i = 0; i < 5; i++) {
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), leafMat);
+          const angle = (i / 5) * Math.PI * 2;
+          leaf.scale.set(0.65, 1.35, 0.45);
+          leaf.position.set(2.9 + Math.cos(angle) * 0.14, 0.52 + (i % 2) * 0.08, -1.9 + Math.sin(angle) * 0.14);
+          leaf.rotation.z = Math.cos(angle) * 0.35;
+          this.roomGroup.add(leaf);
+        }
+      }
+
+      /**
+       * 建立雙手發光球 ＋ 3D 長柄鞋抽（於關卡三步驟 3 & 4 跟隨右手顯示）
+       */
+      buildHandOrbsAndShoehorn() {
+        const makeHand = (colorHex, ringHex) => {
+          const g = new THREE.Group();
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.13, 24, 24),
+            new THREE.MeshStandardMaterial({
+              color: colorHex,
+              emissive: colorHex,
+              emissiveIntensity: 0.45,
+              roughness: 0.25
+            })
+          );
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(0.20, 0.022, 12, 32),
+            new THREE.MeshBasicMaterial({ color: ringHex, transparent: true, opacity: 0.85 })
+          );
+          g.add(core, halo);
+          g.userData.halo = halo;
+          return g;
+        };
+
+        this.leftHandOrb = makeHand(0x14B8A6, 0x5EEAD4);
+        this.rightHandOrb = makeHand(0xF97316, 0xFDBA74);
+        this.leftHandOrb.position.copy(state.leftHandTarget);
+        this.rightHandOrb.position.copy(state.rightHandTarget);
+
+        // 建立流線型 3D 長柄鞋抽（附於右手光球上，手部保持腰膝高度即可觸達鞋踭）
+        const shoehorn = new THREE.Group();
+        const woodGripMat = new THREE.MeshStandardMaterial({ color: 0x92400E, roughness: 0.45 });
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.72, roughness: 0.22 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: 0x0D9488, roughness: 0.4 });
+
+        // 人體工學握把（位於手掌處 y = 0）
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.22, 16), woodGripMat);
+        grip.position.set(0, 0.02, 0);
+        const wristLoop = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 10, 20), accentMat);
+        wristLoop.position.set(0, 0.16, 0);
+
+        // 長金屬／木柄（向下延伸 0.72）
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.66, 14), metalMat);
+        shaft.position.set(0, -0.38, -0.02);
+        shaft.rotation.x = 0.05;
+
+        // 弧形鞋抽匙頭（位於 y = -0.82，帶柔和發光點提示對準位置）
+        const spoonGeom = new THREE.CylinderGeometry(0.068, 0.052, 0.22, 18, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
+        const spoon = new THREE.Mesh(spoonGeom, metalMat);
+        spoon.material.side = THREE.DoubleSide;
+        spoon.position.set(0, -0.78, -0.05);
+        spoon.rotation.x = 0.16;
+
+        const tipGlow = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.88 })
+        );
+        tipGlow.position.copy(this.shoehornTipOffset);
+
+        shoehorn.add(grip, wristLoop, shaft, spoon, tipGlow);
+        shoehorn.visible = false;
+        this.shoehornMesh = shoehorn;
+        this.rightHandOrb.add(shoehorn);
+
+        // NEW：建立 3D 擬真香港醫院「長柄夾（Reacher）」（銀色鋁管、綠色 OT 貼紙、可開合黑色夾爪與黃色防滑頭）
+        const reacher = new THREE.Group();
+        const blackPlasticMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.48 });
+        const aluminumMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.82, roughness: 0.20 });
+        const yellowRubberMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.55, emissive: 0xCA8A04, emissiveIntensity: 0.2 });
+        const otStickerMat = new THREE.MeshStandardMaterial({ map: this.createOTReacherStickerTexture(), roughness: 0.35 });
+
+        // 1. 黑色人體工學手槍式握把＋可按壓扳機（位於手掌處 y = 0）
+        const handleBody = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 0.10), blackPlasticMat);
+        handleBody.position.set(0, 0.02, 0.02);
+        handleBody.rotation.x = 0.25;
+        const handleTop = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.06, 0.14), blackPlasticMat);
+        handleTop.position.set(0, 0.11, -0.01);
+
+        const triggerPivot = new THREE.Group();
+        triggerPivot.position.set(0, 0.08, -0.04);
+        const triggerBar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.13, 0.032), blackPlasticMat);
+        triggerBar.position.set(0, -0.065, -0.025);
+        triggerBar.rotation.x = -0.2;
+        triggerPivot.add(triggerBar);
+
+        // 2. 銀色鋁合金長管（由手掌向下延伸）
+        const aluShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.68, 16), aluminumMat);
+        aluShaft.position.set(0, -0.34, -0.04);
+        aluShaft.rotation.x = 0.07;
+
+        // 3. 鋁管中上段纏繞「綠色職業治療部標籤貼紙」（還原實景圖二）
+        const greenSticker = new THREE.Mesh(new THREE.CylinderGeometry(0.0208, 0.0208, 0.23, 18), otStickerMat);
+        greenSticker.position.set(0, -0.22, -0.032);
+        greenSticker.rotation.x = 0.07;
+
+        // 4. 黑色夾頭基座與左右／前後可開合夾爪＋黃色橡膠防滑頭
+        const jawHead = new THREE.Group();
+        jawHead.position.set(0, -0.68, -0.075);
+
+        const jawHousing = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.10, 0.065), blackPlasticMat);
+        jawHead.add(jawHousing);
+
+        // 左／前夾爪
+        const leftJawPivot = new THREE.Group();
+        leftJawPivot.position.set(-0.022, -0.04, 0);
+        const leftJawArm = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.14, 0.036), blackPlasticMat);
+        leftJawArm.position.set(-0.018, -0.065, 0);
+        leftJawArm.rotation.z = -0.18;
+        const leftYellowTip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.048, 0.044), yellowRubberMat);
+        leftYellowTip.position.set(-0.016, -0.13, 0);
+        leftJawPivot.add(leftJawArm, leftYellowTip);
+
+        // 右／後夾爪
+        const rightJawPivot = new THREE.Group();
+        rightJawPivot.position.set(0.022, -0.04, 0);
+        const rightJawArm = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.14, 0.036), blackPlasticMat);
+        rightJawArm.position.set(0.018, -0.065, 0);
+        rightJawArm.rotation.z = 0.18;
+        const rightYellowTip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.048, 0.044), yellowRubberMat);
+        rightYellowTip.position.set(0.016, -0.13, 0);
+        rightJawPivot.add(rightJawArm, rightYellowTip);
+
+        // 黃色對準光點（幫助長者對準褲頭與目標圈）
+        const reacherTipGlow = new THREE.Mesh(
+          new THREE.SphereGeometry(0.048, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.78 })
+        );
+        reacherTipGlow.position.set(0, -0.16, -0.005);
+
+        jawHead.add(leftJawPivot, rightJawPivot, reacherTipGlow);
+        reacher.add(handleBody, handleTop, triggerPivot, aluShaft, greenSticker, jawHead);
+        reacher.visible = false;
+        reacher.userData = { triggerPivot, leftJawPivot, rightJawPivot, reacherTipGlow };
+
+        this.reacherMesh = reacher;
+        this.rightHandOrb.add(reacher);
+
+        this.handsGroup.add(this.leftHandOrb, this.rightHandOrb);
+      }
+
+      /**
+       * 建立 3D 雙腳中線保護虛線平面與地板導引線（安全綠／過中線轉鮮紅閃爍）
+       */
+      createMidlineGuide(height = 1.15, length = 1.45) {
+        const group = new THREE.Group();
+        const safeMat = new THREE.MeshBasicMaterial({ color: 0x10B981, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+        const planeMat = new THREE.MeshBasicMaterial({ color: 0x10B981, transparent: true, opacity: 0.10, side: THREE.DoubleSide });
+
+        // 半透明直立中線屏障面
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(length, height), planeMat);
+        plane.rotation.y = Math.PI / 2;
+        plane.position.set(0, height * 0.5 + 0.02, 0.55);
+        group.add(plane);
+
+        // 地板發光導引條
+        const floorStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.055, length), safeMat);
+        floorStrip.rotation.x = -Math.PI / 2;
+        floorStrip.position.set(0, 0.015, 0.55);
+        group.add(floorStrip);
+
+        // 直立虛線條
+        const dashes = [];
+        const dashCount = 6;
+        for (let i = 0; i < dashCount; i++) {
+          const dash = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.11, 0.045), safeMat);
+          dash.position.set(0, 0.12 + i * (height / dashCount), 1.05);
+          group.add(dash);
+          dashes.push(dash);
+        }
+
+        group.userData = { safeMat, planeMat, floorStrip, dashes };
+        return group;
+      }
+
+      updateMidlineGuideColor(guide, isAlert) {
+        if (!guide) return;
+        const { safeMat, planeMat } = guide.userData;
+        if (isAlert) {
+          const flash = 0.55 + 0.4 * Math.sin(this.clockTime * 10);
+          safeMat.color.setHex(0xEF4444);
+          safeMat.opacity = flash;
+          planeMat.color.setHex(0xEF4444);
+          planeMat.opacity = 0.28 + 0.14 * Math.sin(this.clockTime * 10);
+        } else {
+          safeMat.color.setHex(0x10B981);
+          safeMat.opacity = 0.58;
+          planeMat.color.setHex(0x10B981);
+          planeMat.opacity = 0.08;
+        }
+      }
+
+      /**
+       * 建立發光目標光圈（含進度填滿圓盤與上下跳動 3D 指引箭嘴）
+       */
+      createTargetRing(colorHex = 0x10B981, radius = 0.27) {
+        const group = new THREE.Group();
+
+        const outerRing = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.035, 16, 40),
+          new THREE.MeshStandardMaterial({
+            color: colorHex,
+            emissive: colorHex,
+            emissiveIntensity: 0.55,
+            roughness: 0.2
+          })
+        );
+        group.add(outerRing);
+
+        const bgDisc = new THREE.Mesh(
+          new THREE.CircleGeometry(radius - 0.03, 32),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+        );
+        group.add(bgDisc);
+
+        const fillDisc = new THREE.Mesh(
+          new THREE.CircleGeometry(radius - 0.03, 32),
+          new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+        );
+        fillDisc.position.z = 0.01;
+        fillDisc.scale.set(0.001, 0.001, 1);
+        group.add(fillDisc);
+
+        // 跳動指引箭嘴
+        const arrowGroup = new THREE.Group();
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.085, 0.17, 16),
+          new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.35 })
+        );
+        cone.rotation.x = Math.PI;
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.032, 0.032, 0.15, 12),
+          new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.35 })
+        );
+        shaft.position.y = 0.14;
+        arrowGroup.add(cone, shaft);
+        arrowGroup.position.y = radius + 0.25;
+        group.add(arrowGroup);
+
+        group.userData = { outerRing, bgDisc, fillDisc, arrowGroup, radius };
+        return group;
+      }
+
+      /**
+       * 動態切換目標光圈配色（例如：著長褲用青綠色、脫長褲用暖橙色，清晰區分階段）
+       */
+      setTargetRingColor(ring, colorHex) {
+        if (!ring || !ring.userData) return;
+        const { outerRing, bgDisc } = ring.userData;
+        if (outerRing && outerRing.material) {
+          outerRing.material.color.setHex(colorHex);
+          outerRing.material.emissive.setHex(colorHex);
+        }
+        if (bgDisc && bgDisc.material) {
+          bgDisc.material.color.setHex(colorHex);
+        }
+      }
+
+      /**
+       * 共用香港公立醫院「淺綠色職業治療扶手椅」、同款格仔病服上衣與米色菱格魔術貼防滑拖鞋
+       */
+      buildSeatedChairAndBody(showSlippers = true) {
+        const root = new THREE.Group();
+        // 還原實景圖：米白烤漆金屬椅架 ＋ 淺灰綠色（Sage Green）醫用皮革軟墊扶手椅
+        const frameMetalMat = new THREE.MeshStandardMaterial({ color: 0xE7E4D8, roughness: 0.42, metalness: 0.25 });
+        const sageVinylMat = new THREE.MeshStandardMaterial({ color: 0x7CA689, roughness: 0.58 });
+        const sageDarkMat = new THREE.MeshStandardMaterial({ color: 0x678F74, roughness: 0.62 });
+        const endCapMat = new THREE.MeshStandardMaterial({ color: 0xF3F1E8, roughness: 0.45 });
+
+        // 淺綠色職業治療扶手椅
+        const chair = new THREE.Group();
+        chair.position.set(0, 0, -0.1);
+        const seatBase = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.16, 1.12), sageVinylMat);
+        seatBase.position.set(0, 0.68, 0);
+        seatBase.castShadow = true;
+        seatBase.receiveShadow = true;
+        const backRest = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.26, 0.18), sageVinylMat);
+        backRest.position.set(0, 1.35, -0.48);
+        backRest.castShadow = true;
+        chair.add(seatBase, backRest);
+
+        [[-0.74, -0.46], [0.74, -0.46], [-0.74, 0.46], [0.74, 0.46]].forEach(([x, z]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.042, 0.66, 14), frameMetalMat);
+          leg.position.set(x, 0.33, z);
+          leg.castShadow = true;
+          chair.add(leg);
+        });
+        // 兩側寬身淺綠色軟墊扶手（配米白色前端蓋及管狀支架）
+        [-0.86, 0.86].forEach(x => {
+          const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 1.18), sageVinylMat);
+          armPad.position.set(x, 1.07, 0.04);
+          armPad.castShadow = true;
+          const armSideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.03, 1.19), sageDarkMat);
+          armSideTrim.position.set(x, 1.02, 0.04);
+          const armEndCap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.05), endCapMat);
+          armEndCap.position.set(x, 1.06, 0.64);
+          const postFront = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.44, 12), frameMetalMat);
+          postFront.position.set(x, 0.82, 0.44);
+          const postBack = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.44, 12), frameMetalMat);
+          postBack.position.set(x, 0.82, -0.38);
+          chair.add(armPad, armSideTrim, armEndCap, postFront, postBack);
+        });
+        root.add(chair);
+
+        // 人體材質：香港醫院同款綠白深黑紅線格仔病服上衣（連胸前白色院服標牌）
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xF1C9A5, roughness: 0.65 });
+        const hospitalPlaidTopMat = new THREE.MeshStandardMaterial({
+          map: this.createHospitalPlaidTexture(2.6, 2.6),
+          roughness: 0.86
+        });
+        const trouserIdleMat = new THREE.MeshStandardMaterial({
+          map: this.createHospitalPlaidTexture(2.2, 2.2),
+          roughness: 0.86
+        });
+
+        // 米色菱格魔術貼防滑拖鞋材質（還原實景圖）
+        const quiltedBeigeMat = new THREE.MeshStandardMaterial({
+          map: this.createQuiltedSlipperTexture(),
+          roughness: 0.82
+        });
+        const brownPipingMat = new THREE.MeshStandardMaterial({ color: 0x4A3222, roughness: 0.72 });
+        const innerFleeceMat = new THREE.MeshStandardMaterial({ color: 0xF3E6C4, roughness: 0.92 });
+
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.26, 0.46), showSlippers ? hospitalPlaidTopMat : trouserIdleMat);
+        pelvis.position.set(0, 0.90, -0.02);
+        pelvis.castShadow = true;
+        root.add(pelvis);
+
+        // 上半身格仔病服上衣（含衣領及左右寬鬆衣袖輪廓）
+        const torsoPivot = new THREE.Group();
+        torsoPivot.position.set(0, 0.96, -0.10);
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.35, 0.74, 22), hospitalPlaidTopMat);
+        torso.position.set(0, 0.40, 0);
+        torso.castShadow = true;
+        // 病服前襟白色開胸壓線與胸口院方小布標
+        const placket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.02), new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.8 }));
+        placket.position.set(0, 0.42, 0.355);
+        const hospitalBadge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.015), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.7 }));
+        hospitalBadge.position.set(0.14, 0.62, 0.35);
+        torsoPivot.add(torso, placket, hospitalBadge);
+        root.add(torsoPivot);
+
+        // 輔助建構：3D 米色菱格魔術貼防滑拖鞋
+        const buildBeigeVelcroSlipper = () => {
+          const g = new THREE.Group();
+          // 深啡色防滑厚底
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.032, 0.34), brownPipingMat);
+          sole.position.set(0, -0.025, 0.02);
+          sole.castShadow = true;
+          // 淺米色柔軟內墊
+          const footbed = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.02, 0.31), innerFleeceMat);
+          footbed.position.set(0, -0.002, 0.02);
+          // 米色菱格鞋頭護套與斜向魔術貼片
+          const vamp = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.075, 0.21), quiltedBeigeMat);
+          vamp.position.set(0, 0.036, 0.065);
+          vamp.castShadow = true;
+          const velcroFlap = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.022, 0.14), quiltedBeigeMat);
+          velcroFlap.position.set(0, 0.078, 0.055);
+          velcroFlap.rotation.y = 0.08;
+          // 深啡色滾邊（前後鞋口與魔術貼邊）
+          const rimCollar = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.022, 0.026), brownPipingMat);
+          rimCollar.position.set(0, 0.075, -0.032);
+          const rimToe = new THREE.Mesh(new THREE.BoxGeometry(0.188, 0.022, 0.024), brownPipingMat);
+          rimToe.position.set(0, 0.075, 0.165);
+          const heelRim = new THREE.Mesh(new THREE.BoxGeometry(0.182, 0.052, 0.035), brownPipingMat);
+          heelRim.position.set(0, 0.015, -0.135);
+          g.add(sole, footbed, vamp, velcroFlap, rimCollar, rimToe, heelRim);
+          return g;
+        };
+
+        // 左右下肢（以髖關節為軸心，當觸發過中線／內收時可即時向中線擺動示範！）
+        const buildLegPivot = (hipX) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(hipX, 0.86, 0.02);
+
+          const thigh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.13, 0.11, 0.74, 18),
+            showSlippers ? skinMat : trouserIdleMat
+          );
+          thigh.rotation.x = Math.PI / 2;
+          thigh.position.set(0, 0, 0.36);
+          thigh.castShadow = true;
+
+          const knee = new THREE.Mesh(
+            new THREE.SphereGeometry(0.115, 16, 16),
+            showSlippers ? skinMat : trouserIdleMat
+          );
+          knee.position.set(0, 0, 0.73);
+
+          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.076, 0.72, 18), skinMat);
+          shin.position.set(0, -0.40, 0.73);
+          shin.castShadow = true;
+
+          // 足部：關卡一配「米色菱格魔術貼防滑拖鞋」；關卡三赤腳等穿鞋襪
+          if (showSlippers) {
+            const ankleSkin = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.14), skinMat);
+            ankleSkin.position.set(0, -0.74, 0.75);
+            const slipper = buildBeigeVelcroSlipper();
+            slipper.position.set(0, -0.78, 0.82);
+            pivot.add(ankleSkin, slipper);
+          } else {
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.30), skinMat);
+            foot.position.set(0, -0.78, 0.82);
+            foot.castShadow = true;
+            pivot.add(foot);
+          }
+
+          // 患側柔和標記腳環
+          const marker = new THREE.Mesh(
+            new THREE.TorusGeometry(0.11, 0.022, 12, 24),
+            new THREE.MeshStandardMaterial({ color: 0x0D9488, emissive: 0x14B8A6, emissiveIntensity: 0.45 })
+          );
+          marker.rotation.x = Math.PI / 2;
+          marker.position.set(0, -0.58, 0.73);
+
+          pivot.add(thigh, knee, shin, marker);
+          pivot.userData = { marker, baseX: hipX };
+          return pivot;
+        };
+
+        const leftLegPivot = buildLegPivot(-0.30);
+        const rightLegPivot = buildLegPivot(0.30);
+        root.add(leftLegPivot, rightLegPivot);
+
+        return { root, torsoPivot, leftLegPivot, rightLegPivot };
+      }
+
+      /* -------------------------------------------------------------------
+         關卡一 3D 資產：像真香港醫院格仔長褲（橡筋褲頭＋綠色「L」碼標籤）
+         ------------------------------------------------------------------- */
+      buildLevel1Assets() {
+        this.l1Character = this.buildSeatedChairAndBody(true);
+        this.level1Group.add(this.l1Character.root);
+
+        // 3D 骨盆中線虛線平面（位於雙腳之間）
+        this.l1MidlineGuide = this.createMidlineGuide(1.15, 1.35);
+        this.level1Group.add(this.l1MidlineGuide);
+
+        // 香港醫院綠白深黑紅線格仔長褲布料貼圖
+        const plaidLegMat = new THREE.MeshStandardMaterial({
+          map: this.createHospitalPlaidTexture(2.0, 2.6),
+          roughness: 0.88,
+          side: THREE.DoubleSide
+        });
+        const plaidWaistMat = new THREE.MeshStandardMaterial({
+          map: this.createHospitalPlaidTexture(3.0, 1.2),
+          roughness: 0.9
+        });
+        const plaidPleatMat = new THREE.MeshStandardMaterial({
+          map: this.createHospitalPlaidTexture(4.0, 0.6),
+          roughness: 0.92
+        });
+        const greenLTagMat = new THREE.MeshStandardMaterial({
+          map: this.createGreenLTagTexture(),
+          roughness: 0.55
+        });
+
+        // 寬鬆格仔小腿褲管（附堆疊布褶環，呈現剛套腳時的自然鬆軟感）
+        const makeShinPant = (xPos) => {
+          const g = new THREE.Group();
+          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.145, 0.68, 22), plaidLegMat);
+          tube.castShadow = true;
+          const foldRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.148, 0.032, 10, 24), plaidPleatMat);
+          foldRing1.rotation.x = Math.PI / 2;
+          foldRing1.position.y = -0.22;
+          const foldRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.028, 10, 24), plaidPleatMat);
+          foldRing2.rotation.x = Math.PI / 2;
+          foldRing2.position.y = 0.24;
+          g.add(tube, foldRing1, foldRing2);
+          g.position.set(xPos, 0.14, 1.24);
+          g.scale.set(1, 0.30, 1);
+          return g;
+        };
+
+        // 寬鬆格仔大腿褲管
+        const makeThighPant = (xPos) => {
+          const g = new THREE.Group();
+          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.155, 0.78, 22), plaidLegMat);
+          tube.rotation.x = Math.PI / 2;
+          tube.castShadow = true;
+          g.add(tube);
+          g.position.set(xPos, 0.86, 0.72);
+          g.scale.set(1, 1, 0.01);
+          g.visible = false;
+          return g;
+        };
+
+        // 活動橡筋褲頭總成（含三層波浪橡筋褶皺 ＋ 標誌性綠色「L」碼標籤！）
+        // 整個穿褲過程中會由腳邊 → 膝頭 → 大腿 → 腰間流暢向上滑動，方便長柄夾對準夾住！
+        const waistBandGroup = new THREE.Group();
+        const hipCloth = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.28, 0.50), plaidWaistMat);
+        hipCloth.castShadow = true;
+        waistBandGroup.add(hipCloth);
+
+        // 三條並列橡筋褶皺邊（Elastic gathered waistband）
+        [-0.04, 0.02, 0.08].forEach((offsetY, idx) => {
+          const elasticBand = new THREE.Mesh(
+            new THREE.BoxGeometry(0.90 + (idx % 2) * 0.015, 0.042, 0.52 + (idx % 2) * 0.012),
+            plaidPleatMat
+          );
+          elasticBand.position.y = 0.12 + offsetY;
+          waistBandGroup.add(elasticBand);
+        });
+
+        // 標誌性縫製綠色「L」碼尺寸布牌（位於橡筋褲頭正前方偏側，還原兩張實景相片）
+        const lSizeTag = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.115, 0.016), greenLTagMat);
+        lSizeTag.position.set(0.18, 0.17, 0.275);
+        lSizeTag.rotation.z = -0.10;
+        waistBandGroup.add(lSizeTag);
+
+        waistBandGroup.position.set(0, 0.24, 1.24);
+
+        this.trouserParts = {
+          leftShin: makeShinPant(-0.30),
+          rightShin: makeShinPant(0.30),
+          leftThigh: makeThighPant(-0.30),
+          rightThigh: makeThighPant(0.30),
+          waist: waistBandGroup,
+          animLeftShin: 0,
+          animRightShin: 0,
+          animThighs: 0,
+          animWaist: 0,
+          waistStage: 0 // 0=地板雙腳前待套, 1=套上患側腳踝, 2=套好雙腳小腿, 3=拉上大腿膝頭, 4=完整拉上腰間
+        };
+
+        this.level1Group.add(
+          this.trouserParts.leftShin,
+          this.trouserParts.rightShin,
+          this.trouserParts.leftThigh,
+          this.trouserParts.rightThigh,
+          this.trouserParts.waist
+        );
+
+        this.l1RingA = this.createTargetRing(0x10B981, 0.27);
+        this.l1RingB = this.createTargetRing(0x10B981, 0.27);
+        this.l1RingB.visible = false;
+        this.level1Group.add(this.l1RingA, this.l1RingB);
+      }
+
+      /* -------------------------------------------------------------------
+         關卡二 3D 資產：屋企安全取物訓練（木櫃、茶几、木托盤、5 款物品）
+         ------------------------------------------------------------------- */
+      buildLevel2Assets() {
+        const cabinetWood = new THREE.MeshStandardMaterial({ color: 0xB07D4F, roughness: 0.65 });
+        const shelfWood = new THREE.MeshStandardMaterial({ color: 0xC89B6E, roughness: 0.6 });
+
+        const cabinet = new THREE.Group();
+        cabinet.position.set(0, 0, -0.35);
+
+        const cabBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 0.72), cabinetWood);
+        cabBody.position.set(0, 0.675, 0);
+        cabBody.castShadow = true;
+        cabBody.receiveShadow = true;
+        cabinet.add(cabBody);
+
+        const topShelf = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.09, 0.62), shelfWood);
+        topShelf.position.set(0, 2.15, -0.15);
+        topShelf.castShadow = true;
+        cabinet.add(topShelf);
+
+        [-1.4, 1.4].forEach(x => {
+          const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.1), cabinetWood);
+          bracket.position.set(x, 1.75, -0.32);
+          cabinet.add(bracket);
+        });
+
+        const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.85), shelfWood);
+        tableTop.position.set(0, 0.62, 1.05);
+        tableTop.castShadow = true;
+        cabinet.add(tableTop);
+
+        [[-0.72, 0.72], [0.72, 0.72], [-0.72, 1.38], [0.72, 1.38]].forEach(([x, z]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 10), cabinetWood);
+          leg.position.set(x, 0.3, z);
+          cabinet.add(leg);
+        });
+
+        const trayBase = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.05, 0.58),
+          new THREE.MeshStandardMaterial({ color: 0x0F766E, roughness: 0.55 })
+        );
+        trayBase.position.set(0, 0.68, 1.05);
+        cabinet.add(trayBase);
+
+        this.level2Group.add(cabinet);
+        this.l2TargetRing = this.createTargetRing(0xF59E0B, 0.32);
+        this.level2Group.add(this.l2TargetRing);
+      }
+
+      createHouseholdItemMesh(type) {
+        const g = new THREE.Group();
+        if (type === '茶杯') {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.26, 20), new THREE.MeshStandardMaterial({ color: 0xFFFBEB, roughness: 0.25 }));
+          const tea = new THREE.Mesh(new THREE.CircleGeometry(0.13, 18), new THREE.MeshStandardMaterial({ color: 0x92400E, roughness: 0.2 }));
+          tea.rotation.x = -Math.PI / 2; tea.position.y = 0.11;
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.022, 10, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x0D9488, roughness: 0.3 }));
+          handle.rotation.z = -Math.PI / 2; handle.position.set(0.14, 0, 0);
+          g.add(cup, tea, handle);
+        } else if (type === '毛巾') {
+          [0x38BDF8, 0x7DD3FC, 0x0EA5E9].forEach((c, i) => {
+            const layer = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.26), new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+            layer.position.y = -0.08 + i * 0.085;
+            g.add(layer);
+          });
+        } else if (type === '眼鏡盒') {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.18), new THREE.MeshStandardMaterial({ color: 0x115E59, roughness: 0.45 }));
+          const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.025, 0.19), new THREE.MeshStandardMaterial({ color: 0xFBBF24, metalness: 0.5, roughness: 0.3 }));
+          g.add(box, clasp);
+        } else if (type === '蘋果') {
+          const apple = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 20), new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.28 }));
+          apple.scale.set(1.05, 0.95, 1.05);
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.09, 8), new THREE.MeshStandardMaterial({ color: 0x78350F }));
+          stem.position.y = 0.17;
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshStandardMaterial({ color: 0x16A34A }));
+          leaf.scale.set(1.4, 0.4, 0.8); leaf.position.set(0.06, 0.19, 0); leaf.rotation.z = 0.4;
+          g.add(apple, stem, leaf);
+        } else {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.38, 0.055), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
+          const powerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 12), new THREE.MeshStandardMaterial({ color: 0xEF4444 }));
+          powerBtn.rotation.x = Math.PI / 2; powerBtn.position.set(-0.035, 0.13, 0.03);
+          g.add(body, powerBtn);
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const btn = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.015), new THREE.MeshStandardMaterial({ color: 0xCBD5E1 }));
+              btn.position.set(-0.04 + c * 0.04, 0.04 - r * 0.055, 0.03);
+              g.add(btn);
+            }
+          }
+        }
+        g.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
+        return g;
+      }
+
+      /* -------------------------------------------------------------------
+         關卡三（NEW）3D 資產：使用長柄鞋抽安全著鞋襪
+         包含：坐姿赤腳下肢、中線導引板、藍白穿襪輔助器＋長拉帶、
+               柔軟棉襪（左右）、防滑魔術貼健步鞋（左右）
+         ------------------------------------------------------------------- */
+      buildLevel3Assets() {
+        this.l3Character = this.buildSeatedChairAndBody(false);
+        this.level3Group.add(this.l3Character.root);
+
+        // 雙腳間中線地板導引條＋透明屏障（防髖內收過中線）
+        this.l3MidlineGuide = this.createMidlineGuide(1.05, 1.55);
+        this.level3Group.add(this.l3MidlineGuide);
+
+        // 1. 3D 藍白色穿襪輔助器（Sock Aid）含弧形托槽與兩條白色長拉帶
+        const sockAid = new THREE.Group();
+        const cradleBlue = new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.4, side: THREE.DoubleSide });
+        const liningWhite = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.75, side: THREE.DoubleSide });
+        const strapMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.6 });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.45 });
+
+        // 弧形半圓槽
+        const cradleOuter = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.115, 0.105, 0.34, 20, 1, true, Math.PI * 0.12, Math.PI * 0.76),
+          cradleBlue
+        );
+        cradleOuter.rotation.x = Math.PI / 2;
+        cradleOuter.rotation.z = Math.PI;
+        const cradleInner = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.108, 0.098, 0.33, 20, 1, true, Math.PI * 0.12, Math.PI * 0.76),
+          liningWhite
+        );
+        cradleInner.rotation.x = Math.PI / 2;
+        cradleInner.rotation.z = Math.PI;
+        sockAid.add(cradleOuter, cradleInner);
+
+        // 兩條向上延伸的白色拉帶與軟膠握環
+        [-0.10, 0.10].forEach(sx => {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.85, 0.012), strapMat);
+          strap.position.set(sx, 0.42, -0.05);
+          strap.rotation.x = -0.18;
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 10, 20), handleMat);
+          handle.position.set(sx, 0.86, -0.12);
+          sockAid.add(strap, handle);
+        });
+        this.l3SockAid = sockAid;
+        this.level3Group.add(sockAid);
+
+        // 2. 3D 柔軟針織棉襪（左右腳）
+        const makeSockMesh = () => {
+          const g = new THREE.Group();
+          const sockMat = new THREE.MeshStandardMaterial({ color: 0xE0F2FE, roughness: 0.9 });
+          const cuffMat = new THREE.MeshStandardMaterial({ color: 0x0284C7, roughness: 0.85 });
+
+          const footPart = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.105, 0.32), sockMat);
+          footPart.position.set(0, 0.06, 0.05);
+          const ankleTube = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.28, 18), sockMat);
+          ankleTube.position.set(0, 0.20, -0.05);
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.018, 10, 22), cuffMat);
+          cuff.rotation.x = Math.PI / 2;
+          cuff.position.set(0, 0.33, -0.05);
+          g.add(footPart, ankleTube, cuff);
+          g.userData.ankleTube = ankleTube;
+          g.userData.cuff = cuff;
+          return g;
+        };
+
+        this.l3LeftSock = makeSockMesh();
+        this.l3RightSock = makeSockMesh();
+        this.level3Group.add(this.l3LeftSock, this.l3RightSock);
+
+        // 3. 3D 長者防滑魔術貼健步鞋（左右腳）
+        const makeVelcroShoe = () => {
+          const g = new THREE.Group();
+          const upperMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.72 });
+          const soleMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.55 });
+          const velcroMat = new THREE.MeshStandardMaterial({ color: 0x0D9488, roughness: 0.65 });
+          const heelHighlightMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.45 });
+
+          // 防滑橡膠厚底
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.055, 0.38), soleMat);
+          sole.position.set(0, 0.028, 0.02);
+          sole.castShadow = true;
+
+          // 鞋面與寬鞋頭
+          const vamp = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.11, 0.34), upperMat);
+          vamp.position.set(0, 0.095, 0.02);
+          vamp.castShadow = true;
+
+          // 兩條醒目魔術貼搭帶
+          [0.01, 0.09].forEach(zPos => {
+            const strap = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.025, 0.048), velcroMat);
+            strap.position.set(0, 0.155, zPos);
+            g.add(strap);
+          });
+
+          // 鞋踭後緣（鞋抽滑入點，配暖金色飾邊）
+          const heelCollar = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.09, 0.04), heelHighlightMat);
+          heelCollar.position.set(0, 0.145, -0.14);
+
+          g.add(sole, vamp, heelCollar);
+          return g;
+        };
+
+        this.l3LeftShoe = makeVelcroShoe();
+        this.l3RightShoe = makeVelcroShoe();
+        this.level3Group.add(this.l3LeftShoe, this.l3RightShoe);
+
+        // 4. 關卡三發光目標圈（步驟 1/2 雙手用 RingA+RingB，步驟 3/4 鞋踭單目標用 RingA）
+        this.l3RingA = this.createTargetRing(0x6366F1, 0.25);
+        this.l3RingB = this.createTargetRing(0x6366F1, 0.25);
+        this.l3RingB.visible = false;
+        this.level3Group.add(this.l3RingA, this.l3RingB);
+
+        // 動畫狀態紀錄
+        this.l3Anim = {
+          sockAidPos: new THREE.Vector3(-0.30, 0.42, 1.25),
+          sockAidTarget: new THREE.Vector3(-0.30, 0.42, 1.25),
+          sockAidVisible: true,
+          affSockStage: 0, // 0=on aid, 1=on toes, 2=pulled snugly over ankle
+          leftShoeOn: 0,   // 0=in front of foot, 1=worn on foot
+          rightShoeOn: 0
+        };
+      }
+
+      resetLevel3Visuals() {
+        const affX = state.affectedSide === 'left' ? -0.30 : 0.30;
+        const soundX = -affX;
+
+        this.l3Character.leftLegPivot.userData.marker.visible = (state.affectedSide === 'left');
+        this.l3Character.rightLegPivot.userData.marker.visible = (state.affectedSide === 'right');
+
+        this.l3Anim.sockAidVisible = true;
+        this.l3Anim.sockAidPos.set(affX, 0.26, 1.32);
+        this.l3Anim.sockAidTarget.set(affX, 0.26, 1.32);
+        this.l3Anim.affSockStage = 0;
+        this.l3Anim.leftShoeOn = 0;
+        this.l3Anim.rightShoeOn = 0;
+
+        this.l3SockAid.visible = true;
+        this.l3SockAid.position.copy(this.l3Anim.sockAidPos);
+
+        // 健側襪預設已整齊穿好，患側襪套在穿襪輔助器上等待步驟 1
+        const affSock = state.affectedSide === 'left' ? this.l3LeftSock : this.l3RightSock;
+        const soundSock = state.affectedSide === 'left' ? this.l3RightSock : this.l3LeftSock;
+
+        soundSock.position.set(soundX, 0.04, 0.80);
+        soundSock.userData.ankleTube.scale.y = 1.0;
+        soundSock.userData.cuff.position.y = 0.33;
+
+        affSock.position.set(affX, 0.20, 1.32);
+        affSock.userData.ankleTube.scale.y = 0.25;
+        affSock.userData.cuff.position.y = 0.14;
+
+        // 兩隻鞋整齊放喺雙腳前方地板上，等待長柄鞋抽滑入
+        this.l3LeftShoe.position.set(-0.30, 0.0, 1.38);
+        this.l3RightShoe.position.set(0.30, 0.0, 1.38);
+      }
+
+      configureLevel3Targets(step) {
+        const affX = state.affectedSide === 'left' ? -0.30 : 0.30;
+        const soundX = -affX;
+
+        this.l3RingA.visible = true;
+        this.l3RingB.visible = false;
+        this.l3RingA.userData.fillDisc.scale.set(0.001, 0.001, 1);
+        this.l3RingB.userData.fillDisc.scale.set(0.001, 0.001, 1);
+
+        // 步驟 3 及 4 啟動長柄鞋抽附於手部
+        const useShoehorn = (step === 3 || step === 4);
+        this.shoehornMesh.visible = useShoehorn;
+        document.getElementById('shoehornBadge').classList.toggle('hidden', !useShoehorn);
+
+        if (step === 1) {
+          // 步驟 1：大腿舒適高度（無需屈髖 >90°）左右雙手握穿襪輔助器拉帶
+          this.l3RingA.position.set(affX - 0.18, 1.06, 0.96);
+          this.l3RingB.position.set(affX + 0.18, 1.06, 0.96);
+          this.l3RingB.visible = true;
+          this.l3Anim.sockAidTarget.set(affX, 0.22, 1.24);
+        } else if (step === 2) {
+          // 步驟 2：雙手向上拉至腰／胸前高度，安全拉好患側襪
+          this.l3RingA.position.set(-0.36, 1.56, 0.86);
+          this.l3RingB.position.set(0.36, 1.56, 0.86);
+          this.l3RingB.visible = true;
+        } else if (step === 3) {
+          // 步驟 3：患側鞋踭後方發光目標圈（對準鞋抽匙頭）
+          this.l3RingA.position.set(affX, 0.26, 1.18);
+          this.l3RingB.visible = false;
+          this.l3Anim.sockAidVisible = false;
+        } else if (step === 4) {
+          // 步驟 4：健側鞋踭後方發光目標圈
+          this.l3RingA.position.set(soundX, 0.26, 1.18);
+          this.l3RingB.visible = false;
+        }
+      }
+
+      spawnCelebrationBurst(originVec3, count = 36) {
+        const palette = [0xFACC15, 0xF59E0B, 0x14B8A6, 0xFB7185, 0x38BDF8, 0x818CF8];
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: palette[i % palette.length], side: THREE.DoubleSide });
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.02), mat);
+          mesh.position.copy(originVec3);
+          const speed = 1.6 + Math.random() * 2.4;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.random() * Math.PI * 0.65;
+          const vel = new THREE.Vector3(
+            Math.cos(theta) * Math.sin(phi) * speed,
+            Math.cos(phi) * speed + 1.4,
+            Math.sin(theta) * Math.sin(phi) * speed * 0.6
+          );
+          this.particlesGroup.add(mesh);
+          this.particles.push({
+            mesh,
+            vel,
+            rotSpeed: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+            life: 1.6 + Math.random() * 0.7
+          });
+        }
+      }
+
+      setActiveLevel(level) {
+        this.level1Group.visible = (level === 1);
+        this.level2Group.visible = (level === 2);
+        this.level3Group.visible = (level === 3);
+        this.shoehornMesh.visible = false;
+        if (this.reacherMesh) this.reacherMesh.visible = false;
+        document.getElementById('shoehornBadge').classList.add('hidden');
+        document.getElementById('reacherBadge').classList.add('hidden');
+
+        if (level === 1) {
+          this.camera.position.set(0, 1.85, 4.55);
+          this.camera.lookAt(0, 0.90, 0.35);
+          this.dragPlane.set(new THREE.Vector3(0, 0, 1), -1.05);
+          this.l1Character.leftLegPivot.userData.marker.visible = (state.affectedSide === 'left');
+          this.l1Character.rightLegPivot.userData.marker.visible = (state.affectedSide === 'right');
+        } else if (level === 2) {
+          this.camera.position.set(0, 2.05, 4.95);
+          this.camera.lookAt(0, 1.45, 0);
+          this.dragPlane.set(new THREE.Vector3(0, 0, 1), -0.35);
+        } else {
+          // 關卡三：清晰同時睇到坐姿大腿、雙腳、中線導引、穿襪輔助器與防滑鞋
+          this.camera.position.set(0, 1.92, 4.65);
+          this.camera.lookAt(0, 0.78, 0.65);
+          this.dragPlane.set(new THREE.Vector3(0, 0, 1), -1.15);
+        }
+      }
+
+      resetTrousers() {
+        const tp = this.trouserParts;
+        tp.animLeftShin = 0;
+        tp.animRightShin = 0;
+        tp.animThighs = 0;
+        tp.animWaist = 0;
+        tp.waistStage = 0;
+        tp.leftThigh.visible = false;
+        tp.rightThigh.visible = false;
+        tp.waist.visible = true;
+        tp.waist.position.set(0, 0.24, 1.24);
+        tp.waist.scale.set(0.92, 0.55, 0.72);
+        tp.waist.rotation.x = 0.35;
+      }
+
+      configureLevel1Targets(step) {
+        const affX = state.affectedSide === 'left' ? -0.30 : 0.30;
+        const soundX = -affX;
+
+        this.l1RingA.visible = true;
+        this.l1RingB.visible = false;
+        this.l1RingA.userData.fillDisc.scale.set(0.001, 0.001, 1);
+        this.l1RingB.userData.fillDisc.scale.set(0.001, 0.001, 1);
+
+        // 著長褲（步驟 1–4）用青綠色光圈；脫長褲（步驟 5–8）用暖橙色光圈清晰提示階段轉換
+        const ringColor = step <= 4 ? 0x10B981 : 0xF59E0B;
+        this.setTargetRingColor(this.l1RingA, ringColor);
+        this.setTargetRingColor(this.l1RingB, ringColor);
+
+        // 關卡一長柄夾模式：僅於「著褲第 1 步（套患側腳）」及「脫褲第 8 步（除患側腳）」啟動 3D 長柄夾；其餘步驟放低長柄夾由雙手操作
+        const useReacherNow = (state.useReacher && (step === 1 || step === 8));
+        if (this.reacherMesh) this.reacherMesh.visible = useReacherNow;
+        document.getElementById('reacherBadge').classList.toggle('hidden', !useReacherNow);
+
+        if (useReacherNow) {
+          // 步驟 1（著患側）與 步驟 8（除患側）：長柄夾黃色防滑夾頭對準患側格仔褲腳邊（手掌保持胸腰安全高度避免彎腰）
+          this.l1RingA.position.set(affX, 0.22, 1.22);
+        } else if (step === 1) {
+          // 步驟 1（徒手）：套入患側腳
+          this.l1RingA.position.set(affX, 0.52, 0.96);
+        } else if (step === 2) {
+          // 步驟 2（著健側腳）：直接用手套入健側褲管
+          this.l1RingA.position.set(soundX, 0.52, 0.96);
+        } else if (step === 3) {
+          // 步驟 3（拉上大腿）：雙手一齊將格仔褲拉上大腿
+          this.l1RingA.position.set(-0.36, 1.08, 0.85);
+          this.l1RingB.position.set(0.36, 1.08, 0.85);
+          this.l1RingB.visible = true;
+        } else if (step === 4) {
+          // 步驟 4（整理腰間）：挺直腰背，雙手整理拉上橡筋褲頭至腰間
+          this.l1RingA.position.set(-0.42, 1.44, 0.55);
+          this.l1RingB.position.set(0.42, 1.44, 0.55);
+          this.l1RingB.visible = true;
+        } else if (step === 5) {
+          // 步驟 5（脫褲反步驟 4）：雙手捉住腰間橡筋褲頭，慢慢鬆開推落大腿
+          this.l1RingA.position.set(-0.42, 1.38, 0.58);
+          this.l1RingB.position.set(0.42, 1.38, 0.58);
+          this.l1RingB.visible = true;
+        } else if (step === 6) {
+          // 步驟 6（脫褲反步驟 3）：雙手順住大腿，慢慢將格仔褲推落膝頭同小腿
+          this.l1RingA.position.set(-0.36, 1.04, 0.86);
+          this.l1RingB.position.set(0.36, 1.04, 0.86);
+          this.l1RingB.visible = true;
+        } else if (step === 7) {
+          // 步驟 7（脫褲反步驟 2，先除健側）：直接用手幫健側隻腳褪出褲管
+          this.l1RingA.position.set(soundX, 0.52, 0.96);
+        } else {
+          // 步驟 8（徒手反步驟 1，最後除患側）：慢慢幫患側隻腳褪出最後一邊褲管
+          this.l1RingA.position.set(affX, 0.52, 0.96);
+        }
+      }
+
+      spawnLevel2Item(itemSpec) {
+        if (this.l2ActiveItemMesh) {
+          this.level2Group.remove(this.l2ActiveItemMesh);
+          this.l2ActiveItemMesh = null;
+        }
+        const mesh = this.createHouseholdItemMesh(itemSpec.name);
+        mesh.position.copy(itemSpec.pos);
+        mesh.scale.set(1.25, 1.25, 1.25);
+        this.l2ActiveItemMesh = mesh;
+        this.level2Group.add(mesh);
+
+        this.l2TargetRing.visible = true;
+        this.l2TargetRing.position.copy(itemSpec.pos);
+        this.l2TargetRing.position.z += 0.22;
+        this.l2TargetRing.userData.fillDisc.scale.set(0.001, 0.001, 1);
+      }
+
+      flyCurrentItemToTray() {
+        if (!this.l2ActiveItemMesh) return;
+        const mesh = this.l2ActiveItemMesh;
+        this.l2ActiveItemMesh = null;
+        this.l2TargetRing.visible = false;
+
+        const slotIdx = this.l2PlacedItems.length;
+        const offsetX = -0.36 + (slotIdx % 3) * 0.36;
+        const offsetZ = slotIdx < 3 ? 0.94 : 1.16;
+        const dest = new THREE.Vector3(offsetX, 0.82, offsetZ);
+
+        this.l2FlyingItems.push({ mesh, start: mesh.position.clone(), end: dest, t: 0 });
+      }
+
+      clearLevel2TrayItems() {
+        this.l2PlacedItems.forEach(m => this.level2Group.remove(m));
+        this.l2PlacedItems = [];
+        this.l2FlyingItems.forEach(item => this.level2Group.remove(item.mesh));
+        this.l2FlyingItems = [];
+        if (this.l2ActiveItemMesh) {
+          this.level2Group.remove(this.l2ActiveItemMesh);
+          this.l2ActiveItemMesh = null;
+        }
+      }
+
+      /**
+       * 取得目前長柄鞋抽匙頭的世界座標（關卡三步驟 3 & 4 使用）
+       */
+      getShoehornTipWorldPos() {
+        return this.rightHandOrb.position.clone().add(this.shoehornTipOffset);
+      }
+
+      /**
+       * NEW：取得目前長柄夾（Reacher）黃色防滑夾頭的世界座標（關卡一長柄夾模式步驟 1–3 使用）
+       */
+      getReacherTipWorldPos() {
+        return this.rightHandOrb.position.clone().add(this.reacherTipOffset);
+      }
+
+      /**
+       * 模擬模式滑鼠／觸控互動：直覺拖曳雙手、長柄夾或長柄鞋抽
+       */
+      setupPointerEvents() {
+        const updateFromPointer = (clientX, clientY) => {
+          if (!state.isRunning || state.trackingMode !== 'sim') return;
+          state.autoStepActive = false;
+
+          const rect = this.canvas.getBoundingClientRect();
+          this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+          const hit = new THREE.Vector3();
+          if (this.raycaster.ray.intersectPlane(this.dragPlane, hit)) {
+            hit.x = THREE.MathUtils.clamp(hit.x, -2.0, 2.0);
+            hit.y = THREE.MathUtils.clamp(hit.y, 0.15, 2.7);
+
+            // 關卡一長柄夾模式僅於步驟 1（著患側）及步驟 8（除患側）使用長柄夾：拖曳目標直接對準黃色夾爪，手掌保持在胸腰安全高度
+            if (state.level === 1 && state.useReacher && (state.l1Step === 1 || state.l1Step === 8)) {
+              const gripPos = hit.clone().sub(this.reacherTipOffset);
+              gripPos.y = THREE.MathUtils.clamp(gripPos.y, 0.95, 2.45);
+              state.rightHandTarget.copy(gripPos);
+              state.leftHandTarget.set(-0.72, 1.22, 0.92);
+              return;
+            }
+
+            // 關卡三步驟 3 & 4：拖曳目標直接對準長柄鞋抽匙頭，手掌自然保持在舒適腰膝高度！
+            if (state.level === 3 && (state.l3Step === 3 || state.l3Step === 4)) {
+              const gripPos = hit.clone().sub(this.shoehornTipOffset);
+              gripPos.y = THREE.MathUtils.clamp(gripPos.y, 0.95, 2.4);
+              state.rightHandTarget.copy(gripPos);
+              state.leftHandTarget.set(-0.72, 1.18, 0.90);
+              return;
+            }
+
+            // 雙手同步步驟（關卡一步驟 3/4/5/6 無論徒手或長柄夾模式均為雙手操作；關卡三步驟 1/2）
+            if ((state.level === 1 && (state.l1Step >= 3 && state.l1Step <= 6)) ||
+                (state.level === 3 && (state.l3Step === 1 || state.l3Step === 2))) {
+              if (state.level === 3 && state.l3Step === 1) {
+                // 雙手握著穿襪輔助器兩側拉帶一起移動
+                state.leftHandTarget.set(hit.x - 0.18, hit.y, hit.z);
+                state.rightHandTarget.set(hit.x + 0.18, hit.y, hit.z);
+              } else {
+                const spread = Math.max(0.32, Math.abs(hit.x));
+                state.leftHandTarget.set(-spread, hit.y, hit.z);
+                state.rightHandTarget.set(spread, hit.y, hit.z);
+              }
+            } else {
+              if (this.activeDragHand === 'left') {
+                state.leftHandTarget.copy(hit);
+              } else {
+                state.rightHandTarget.copy(hit);
+              }
+            }
+          }
+        };
+
+        const onDown = (clientX, clientY) => {
+          if (!state.isRunning || state.trackingMode !== 'sim') return;
+          this.isDragging = true;
+          const rect = this.canvas.getBoundingClientRect();
+          const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+          this.activeDragHand = nx < 0 ? 'left' : 'right';
+          updateFromPointer(clientX, clientY);
+        };
+
+        this.canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => { if (this.isDragging) updateFromPointer(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', () => { this.isDragging = false; });
+
+        this.canvas.addEventListener('touchstart', e => {
+          if (e.touches.length > 0) onDown(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        this.canvas.addEventListener('touchmove', e => {
+          if (this.isDragging && e.touches.length > 0) updateFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchend', () => { this.isDragging = false; });
+      }
+
+      onResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+      }
+
+      /**
+       * 同步驅動 3D 坐姿人物的軀幹彎腰角度與患側腳過中線擺動（視覺即時反映臨床警示）
+       */
+      animateSeatedCharacterPosture(character, dt) {
+        if (!character) return;
+        const smooth = Math.min(1, dt * 6);
+
+        // 1. 軀幹前傾／屈髖動畫
+        const excessBend = Math.max(0, state.liveHipFlexion - 76) * 0.015 + Math.max(0, state.liveTrunkLean - 12) * 0.012;
+        const targetPitch = Math.min(0.85, excessBend);
+        character.torsoPivot.rotation.x = THREE.MathUtils.lerp(character.torsoPivot.rotation.x, targetPitch, smooth);
+
+        // 2. 患側腳內收過中線／翹腳動畫
+        const isAdducting = (state.safetyStatus === 'adduction_warning' || state.liveAdductionRaw);
+        const affPivot = state.affectedSide === 'left' ? character.leftLegPivot : character.rightLegPivot;
+        const soundPivot = state.affectedSide === 'left' ? character.rightLegPivot : character.leftLegPivot;
+
+        // 左腳位於 -X，向中線內收為正 Y 旋轉 (+0.52)；右腳位於 +X，向中線內收為負 Y 旋轉 (-0.52)
+        const targetAdductY = isAdducting ? (state.affectedSide === 'left' ? 0.52 : -0.52) : 0;
+        const targetAdductZ = isAdducting ? (state.affectedSide === 'left' ? 0.14 : -0.14) : 0;
+
+        affPivot.rotation.y = THREE.MathUtils.lerp(affPivot.rotation.y, targetAdductY, smooth);
+        affPivot.rotation.z = THREE.MathUtils.lerp(affPivot.rotation.z, targetAdductZ, smooth);
+        soundPivot.rotation.y = THREE.MathUtils.lerp(soundPivot.rotation.y, 0, smooth);
+        soundPivot.rotation.z = THREE.MathUtils.lerp(soundPivot.rotation.z, 0, smooth);
+      }
+
+      update(dt) {
+        this.clockTime += dt;
+
+        // 雙手光球平滑跟隨
+        const smooth = Math.min(1, dt * 11);
+        this.leftHandOrb.position.lerp(state.leftHandTarget, smooth);
+        this.rightHandOrb.position.lerp(state.rightHandTarget, smooth);
+        this.leftHandOrb.userData.halo.rotation.z += dt * 1.8;
+        this.rightHandOrb.userData.halo.rotation.z -= dt * 1.8;
+
+        const fillScale = Math.max(0.001, Math.min(1, state.holdTimer / state.holdDuration));
+        const animateRing = (ring) => {
+          if (!ring || !ring.visible) return;
+          const pulse = 1 + Math.sin(this.clockTime * 4.5) * 0.06;
+          ring.userData.outerRing.scale.set(pulse, pulse, 1);
+          ring.userData.arrowGroup.position.y = ring.userData.radius + 0.25 + Math.sin(this.clockTime * 6) * 0.05;
+          ring.userData.fillDisc.scale.set(fillScale, fillScale, 1);
+        };
+
+        const adductionAlert = (state.safetyStatus === 'adduction_warning' || state.liveAdductionRaw);
+
+        if (state.level === 1) {
+          animateRing(this.l1RingA);
+          animateRing(this.l1RingB);
+          this.animateSeatedCharacterPosture(this.l1Character, dt);
+          this.updateMidlineGuideColor(this.l1MidlineGuide, adductionAlert);
+          this.updateTrouserAnimations(dt);
+          this.updateReacherJawAnimation(dt);
+        } else if (state.level === 2) {
+          animateRing(this.l2TargetRing);
+          if (this.l2ActiveItemMesh) {
+            this.l2ActiveItemMesh.rotation.y += dt * 0.8;
+            this.l2ActiveItemMesh.position.y += Math.sin(this.clockTime * 3.5) * 0.0008;
+          }
+          this.updateFlyingItems(dt);
+        } else if (state.level === 3) {
+          animateRing(this.l3RingA);
+          animateRing(this.l3RingB);
+          this.animateSeatedCharacterPosture(this.l3Character, dt);
+          this.updateMidlineGuideColor(this.l3MidlineGuide, adductionAlert);
+          this.updateLevel3Animations(dt);
+        }
+
+        // 3D 煙花紙屑粒子物理
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            this.particlesGroup.remove(p.mesh);
+            p.mesh.geometry.dispose();
+            p.mesh.material.dispose();
+            this.particles.splice(i, 1);
+            continue;
+          }
+          p.vel.y -= 4.8 * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.rotation.x += p.rotSpeed.x * dt;
+          p.mesh.rotation.y += p.rotSpeed.y * dt;
+          p.mesh.rotation.z += p.rotSpeed.z * dt;
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      /**
+       * 長柄夾（Reacher）夾爪開合與手把扳機同步動畫（對準目標時緩緩夾實格仔褲腳邊）
+       */
+      updateReacherJawAnimation(dt) {
+        if (!this.reacherMesh || !this.reacherMesh.visible) return;
+        const targetClamp = state.holdTimer > 0.05
+          ? Math.min(1, 0.45 + (state.holdTimer / Math.max(0.1, state.holdDuration)) * 0.55)
+          : (0.12 + 0.08 * Math.sin(this.clockTime * 3.2));
+
+        this.reacherClampAmount = THREE.MathUtils.lerp(this.reacherClampAmount, targetClamp, Math.min(1, dt * 10));
+        const { triggerPivot, leftJawPivot, rightJawPivot, reacherTipGlow } = this.reacherMesh.userData;
+
+        // 夾緊時左右夾爪向中間合攏，扳機向後扣入
+        const openAngle = THREE.MathUtils.lerp(0.38, -0.06, this.reacherClampAmount);
+        leftJawPivot.rotation.z = -openAngle;
+        rightJawPivot.rotation.z = openAngle;
+        triggerPivot.rotation.x = THREE.MathUtils.lerp(0.0, 0.42, this.reacherClampAmount);
+        reacherTipGlow.scale.setScalar(1 + Math.sin(this.clockTime * 5) * 0.14);
+      }
+
+      updateTrouserAnimations(dt) {
+        const tp = this.trouserParts;
+        const speed = Math.min(1, dt * 4.5);
+
+        // 步驟 1（長柄夾拉上患側小腿）與步驟 8（長柄夾幫患側褪落褲管）的實時過渡動態
+        let effLeftShin = tp.animLeftShin;
+        let effRightShin = tp.animRightShin;
+
+        if (state.level === 1 && state.useReacher && !state.l1TransitionLock) {
+          const holdRatio = Math.min(1, state.holdTimer / Math.max(0.1, state.holdDuration));
+          if (state.l1Step === 1) {
+            const pullPreview = holdRatio * 0.48;
+            if (state.affectedSide === 'left') effLeftShin = Math.max(effLeftShin, pullPreview);
+            else effRightShin = Math.max(effRightShin, pullPreview);
+          } else if (state.l1Step === 8) {
+            const pushPreview = Math.max(0.45, 1 - holdRatio * 0.55);
+            if (state.affectedSide === 'left') effLeftShin = Math.min(effLeftShin, pushPreview);
+            else effRightShin = Math.min(effRightShin, pushPreview);
+          }
+        }
+
+        const targetLPos = new THREE.Vector3(-0.30, THREE.MathUtils.lerp(0.14, 0.48, effLeftShin), THREE.MathUtils.lerp(1.22, 0.74, effLeftShin));
+        tp.leftShin.position.lerp(targetLPos, speed);
+        tp.leftShin.scale.y = THREE.MathUtils.lerp(tp.leftShin.scale.y, THREE.MathUtils.lerp(0.30, 1.0, effLeftShin), speed);
+
+        const targetRPos = new THREE.Vector3(0.30, THREE.MathUtils.lerp(0.14, 0.48, effRightShin), THREE.MathUtils.lerp(1.22, 0.74, effRightShin));
+        tp.rightShin.position.lerp(targetRPos, speed);
+        tp.rightShin.scale.y = THREE.MathUtils.lerp(tp.rightShin.scale.y, THREE.MathUtils.lerp(0.30, 1.0, effRightShin), speed);
+
+        // 大腿格仔褲管支援雙向動畫（著褲展開至大腿；脫褲平滑收縮回膝部並隱藏）
+        if (tp.animThighs > 0.01) {
+          tp.leftThigh.visible = true;
+          tp.rightThigh.visible = true;
+        }
+        if (tp.leftThigh.visible || tp.rightThigh.visible) {
+          const tz = THREE.MathUtils.lerp(0.72, 0.36, tp.animThighs);
+          tp.leftThigh.position.z = THREE.MathUtils.lerp(tp.leftThigh.position.z, tz, speed);
+          tp.rightThigh.position.z = THREE.MathUtils.lerp(tp.rightThigh.position.z, tz, speed);
+          const sz = THREE.MathUtils.lerp(tp.leftThigh.scale.z, tp.animThighs, speed);
+          tp.leftThigh.scale.z = Math.max(0.01, sz);
+          tp.rightThigh.scale.z = Math.max(0.01, sz);
+          if (tp.animThighs <= 0.01 && sz < 0.06) {
+            tp.leftThigh.visible = false;
+            tp.rightThigh.visible = false;
+          }
+        }
+
+        // 活動橡筋褲頭（連綠色「L」碼標籤）依穿脫階段在腳前 ↔ 小腿 ↔ 大腿 ↔ 腰間流暢移動
+        const affX = state.affectedSide === 'left' ? -0.30 : 0.30;
+        const waistStages = [
+          { pos: new THREE.Vector3(0, 0.24, 1.24), scale: new THREE.Vector3(0.92, 0.55, 0.72), rotX: 0.35 },
+          { pos: new THREE.Vector3(affX * 0.25, 0.34, 1.08), scale: new THREE.Vector3(0.94, 0.65, 0.78), rotX: 0.26 },
+          { pos: new THREE.Vector3(0, 0.50, 0.90), scale: new THREE.Vector3(0.96, 0.75, 0.86), rotX: 0.18 },
+          { pos: new THREE.Vector3(0, 0.78, 0.45), scale: new THREE.Vector3(0.98, 0.88, 0.94), rotX: 0.08 },
+          { pos: new THREE.Vector3(0, 0.92, 0.00), scale: new THREE.Vector3(1.00, 1.00, 1.00), rotX: 0.00 }
+        ];
+        const stageIdx = Math.max(0, Math.min(4, tp.waistStage || 0));
+        const wTarget = waistStages[stageIdx];
+        tp.waist.position.lerp(wTarget.pos, speed);
+        tp.waist.scale.lerp(wTarget.scale, speed);
+        tp.waist.rotation.x = THREE.MathUtils.lerp(tp.waist.rotation.x, wTarget.rotX, speed);
+      }
+
+      updateLevel3Animations(dt) {
+        const a = this.l3Anim;
+        const speed = Math.min(1, dt * 4.8);
+        const affX = state.affectedSide === 'left' ? -0.30 : 0.30;
+        const affSock = state.affectedSide === 'left' ? this.l3LeftSock : this.l3RightSock;
+
+        // 穿襪輔助器平滑位移與隱藏
+        this.l3SockAid.visible = a.sockAidVisible;
+        if (a.sockAidVisible) {
+          this.l3SockAid.position.lerp(a.sockAidTarget, speed);
+        }
+
+        // 患側棉襪分段動畫：0=輔助器上 -> 1=套上腳趾 -> 2=拉上腳踝服貼穿好
+        if (a.affSockStage === 0) {
+          affSock.position.lerp(new THREE.Vector3(affX, 0.20, 1.28), speed);
+          affSock.userData.ankleTube.scale.y = THREE.MathUtils.lerp(affSock.userData.ankleTube.scale.y, 0.25, speed);
+          affSock.userData.cuff.position.y = THREE.MathUtils.lerp(affSock.userData.cuff.position.y, 0.14, speed);
+        } else if (a.affSockStage === 1) {
+          affSock.position.lerp(new THREE.Vector3(affX, 0.04, 0.94), speed);
+          affSock.userData.ankleTube.scale.y = THREE.MathUtils.lerp(affSock.userData.ankleTube.scale.y, 0.48, speed);
+          affSock.userData.cuff.position.y = THREE.MathUtils.lerp(affSock.userData.cuff.position.y, 0.20, speed);
+        } else {
+          affSock.position.lerp(new THREE.Vector3(affX, 0.04, 0.80), speed);
+          affSock.userData.ankleTube.scale.y = THREE.MathUtils.lerp(affSock.userData.ankleTube.scale.y, 1.0, speed);
+          affSock.userData.cuff.position.y = THREE.MathUtils.lerp(affSock.userData.cuff.position.y, 0.33, speed);
+        }
+
+        // 左右魔術貼鞋平滑滑入雙腳動畫
+        const leftShoeZ = THREE.MathUtils.lerp(1.38, 0.84, a.leftShoeOn);
+        const rightShoeZ = THREE.MathUtils.lerp(1.38, 0.84, a.rightShoeOn);
+        this.l3LeftShoe.position.z = THREE.MathUtils.lerp(this.l3LeftShoe.position.z, leftShoeZ, speed);
+        this.l3RightShoe.position.z = THREE.MathUtils.lerp(this.l3RightShoe.position.z, rightShoeZ, speed);
+      }
+
+      updateFlyingItems(dt) {
+        for (let i = this.l2FlyingItems.length - 1; i >= 0; i--) {
+          const f = this.l2FlyingItems[i];
+          f.t = Math.min(1, f.t + dt * 1.9);
+          const ease = 1 - Math.pow(1 - f.t, 3);
+          f.mesh.position.lerpVectors(f.start, f.end, ease);
+          f.mesh.position.y += Math.sin(f.t * Math.PI) * 0.55;
+          f.mesh.scale.setScalar(THREE.MathUtils.lerp(1.25, 0.72, ease));
+          if (f.t >= 1) {
+            this.l2PlacedItems.push(f.mesh);
+            this.l2FlyingItems.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    let scene3D = null;
+
+    /* =====================================================================
+       5. MediaPipe 本地端 AI 骨架追蹤 ＋ 骨盆中線防內收偵測
+       ===================================================================== */
+    class PoseTracker {
+      constructor() {
+        this.poseLandmarker = null;
+        this.videoEl = document.getElementById('webcamVideo');
+        this.canvasEl = document.getElementById('skeletonCanvas');
+        this.ctx = this.canvasEl.getContext('2d');
+        this.stream = null;
+        this.lastVideoTime = -1;
+        this.isReady = false;
+      }
+
+      async start() {
+        const statusText = document.getElementById('camStatusText');
+        if (statusText) statusText.textContent = '載入本地 AI…';
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('不支援鏡頭 API');
+          }
+
+          this.stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+          this.videoEl.srcObject = this.stream;
+          await this.videoEl.play();
+
+          if (!this.poseLandmarker) {
+            const visionModule = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+            const { FilesetResolver, PoseLandmarker } = visionModule;
+            const fileset = await FilesetResolver.forVisionTasks(
+              'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+            );
+            this.poseLandmarker = await PoseLandmarker.createFromOptions(fileset, {
+              baseOptions: {
+                modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+                delegate: 'GPU'
+              },
+              runningMode: 'VIDEO',
+              numPoses: 1,
+              minPoseDetectionConfidence: 0.5,
+              minPosePresenceConfidence: 0.5,
+              minTrackingConfidence: 0.5
+            });
+          }
+
+          this.isReady = true;
+          if (statusText) statusText.textContent = '本地 AI 追蹤中';
+          return true;
+        } catch (err) {
+          console.warn('Camera / MediaPipe fallback triggered:', err);
+          this.stop();
+          return false;
+        }
+      }
+
+      stop() {
+        this.isReady = false;
+        if (this.stream) {
+          this.stream.getTracks().forEach(t => t.stop());
+          this.stream = null;
+        }
+        if (this.videoEl) this.videoEl.srcObject = null;
+      }
+
+      calcAngle3D(a, b, c) {
+        const v1 = { x: a.x - b.x, y: a.y - b.y, z: (a.z || 0) - (b.z || 0) };
+        const v2 = { x: c.x - b.x, y: c.y - b.y, z: (c.z || 0) - (b.z || 0) };
+        const dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+        const m1 = Math.hypot(v1.x, v1.y, v1.z);
+        const m2 = Math.hypot(v2.x, v2.y, v2.z);
+        if (m1 < 1e-5 || m2 < 1e-5) return 110;
+        const cosVal = Math.max(-1, Math.min(1, dot / (m1 * m2)));
+        return (Math.acos(cosVal) * 180) / Math.PI;
+      }
+
+      processFrame(timestampMs) {
+        if (!this.isReady || !this.poseLandmarker || this.videoEl.readyState < 2) return;
+        if (this.videoEl.currentTime === this.lastVideoTime) return;
+        this.lastVideoTime = this.videoEl.currentTime;
+
+        let result;
+        try {
+          result = this.poseLandmarker.detectForVideo(this.videoEl, timestampMs);
+        } catch (err) {
+          return;
+        }
+
+        const lm2D = result?.landmarks?.[0] || null;
+        const lm3D = (result?.worldLandmarks && result.worldLandmarks[0]) ? result.worldLandmarks[0] : lm2D;
+
+        if (lm2D && lm3D) {
+          // 1. 映射雙手腕到 3D 互動平面
+          const leftWrist = lm2D[15];
+          const rightWrist = lm2D[16];
+          const zDepth = state.level === 2 ? 0.35 : (state.level === 3 ? 1.15 : 0.95);
+
+          if (leftWrist && (leftWrist.visibility === undefined || leftWrist.visibility > 0.35)) {
+            const wx = THREE.MathUtils.clamp((0.5 - leftWrist.x) * 3.6, -2.0, 2.0);
+            const wy = THREE.MathUtils.clamp((1.0 - leftWrist.y) * 2.6 + 0.15, 0.25, 2.65);
+            state.leftHandTarget.set(wx, wy, zDepth);
+          }
+          if (rightWrist && (rightWrist.visibility === undefined || rightWrist.visibility > 0.35)) {
+            const wx = THREE.MathUtils.clamp((0.5 - rightWrist.x) * 3.6, -2.0, 2.0);
+            const wy = THREE.MathUtils.clamp((1.0 - rightWrist.y) * 2.6 + 0.15, 0.25, 2.65);
+            state.rightHandTarget.set(wx, wy, zDepth);
+          }
+
+          // 2. 計算患側屈髖角度（Shoulder 11/12 - Hip 23/24 - Knee 25/26）
+          const lShoulder = lm3D[11], rShoulder = lm3D[12];
+          const lHip = lm3D[23], rHip = lm3D[24];
+          const lKnee = lm3D[25], rKnee = lm3D[26];
+          const lAnkle = lm3D[27], rAnkle = lm3D[28];
+
+          if (lShoulder && rShoulder && lHip && rHip && lKnee && rKnee) {
+            const affInner = state.affectedSide === 'left'
+              ? this.calcAngle3D(lShoulder, lHip, lKnee)
+              : this.calcAngle3D(rShoulder, rHip, rKnee);
+            const rawFlexion = Math.max(0, Math.min(145, 180 - affInner));
+            state.liveHipFlexion = state.liveHipFlexion * 0.72 + rawFlexion * 0.28;
+
+            // 3. 計算軀幹前傾角（肩中點至髖中點與垂直軸夾角）
+            const hipMid = { x: (lHip.x + rHip.x) / 2, y: (lHip.y + rHip.y) / 2, z: ((lHip.z || 0) + (rHip.z || 0)) / 2 };
+            const shMid = { x: (lShoulder.x + rShoulder.x) / 2, y: (lShoulder.y + rShoulder.y) / 2, z: ((lShoulder.z || 0) + (rShoulder.z || 0)) / 2 };
+            const vx = shMid.x - hipMid.x, vy = shMid.y - hipMid.y, vz = shMid.z - hipMid.z;
+            const mag = Math.hypot(vx, vy, vz);
+            if (mag > 1e-4) {
+              const cosTilt = Math.max(-1, Math.min(1, (-vy) / mag));
+              const rawLean = (Math.acos(cosTilt) * 180) / Math.PI;
+              state.liveTrunkLean = state.liveTrunkLean * 0.72 + rawLean * 0.28;
+            }
+
+            // 4. NEW：THR 防髖關節內收過中線偵測（監察患側膝蓋 25/26 及足踝 27/28）
+            const hipWidth = Math.abs(lHip.x - rHip.x);
+            if (hipWidth > 0.03) {
+              const midlineX = (lHip.x + rHip.x) / 2;
+              const affHip = state.affectedSide === 'left' ? lHip : rHip;
+              const affKnee = state.affectedSide === 'left' ? lKnee : rKnee;
+              const affAnkle = state.affectedSide === 'left' ? lAnkle : rAnkle;
+              const sideSign = Math.sign(affHip.x - midlineX) || 1;
+
+              const kneeCrossed = ((affKnee.x - midlineX) * sideSign) < (0.05 * hipWidth);
+              const ankleCrossed = affAnkle
+                ? (((affAnkle.x - midlineX) * sideSign) < 0.0)
+                : false;
+
+              state.liveAdductionRaw = (kneeCrossed || ankleCrossed);
+            } else {
+              state.liveAdductionRaw = false;
+            }
+          }
+        }
+
+        this.drawPreviewSkeleton(lm2D);
+      }
+
+      /**
+       * 繪製 PiP 即時骨架 ＋ 垂直骨盆中線虛線（支援私隱骨架模式與模擬模式即時示意）
+       */
+      drawPreviewSkeleton(landmarks) {
+        const w = this.canvasEl.width = 240;
+        const h = this.canvasEl.height = 180;
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, w, h);
+
+        // 私隱骨架模式或模擬模式時填滿深色背景
+        if (state.privacyMode || state.trackingMode === 'sim') {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        const isAdductionAlert = (state.safetyStatus === 'adduction_warning' || state.liveAdductionRaw);
+
+        // 計算骨盆中線 X（鏡頭模式取左右髖中點；模擬模式固定在畫面中央 0.5）
+        let midlinePx = w * 0.5;
+        if (landmarks && landmarks[23] && landmarks[24]) {
+          midlinePx = ((landmarks[23].x + landmarks[24].x) / 2) * w;
+        }
+
+        // 繪製垂直骨盆中線虛線（安全呈青綠色，過中線即時變鮮紅加粗）
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = isAdductionAlert ? '#EF4444' : '#34D399';
+        ctx.lineWidth = isAdductionAlert ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(midlinePx, 10);
+        ctx.lineTo(midlinePx, h - 10);
+        ctx.stroke();
+        ctx.restore();
+
+        // 若為無鏡頭模擬模式，繪製即時動態火柴人示意圖（顯示屈髖彎腰與患側腳跨中線！）
+        if (state.trackingMode === 'sim') {
+          this.drawSimulatedStickFigure(ctx, w, h, midlinePx, isAdductionAlert);
+          return;
+        }
+
+        if (!landmarks) return;
+
+        const connections = [
+          [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+          [11, 23], [12, 24], [23, 24],
+          [23, 25], [25, 27], [24, 26], [26, 28]
+        ];
+
+        ctx.strokeStyle = state.safetyStatus === 'safe' ? '#2DD4BF' : '#F87171';
+        ctx.lineWidth = 3;
+        connections.forEach(([a, b]) => {
+          const pa = landmarks[a], pb = landmarks[b];
+          if (!pa || !pb) return;
+          ctx.beginPath();
+          ctx.moveTo(pa.x * w, pa.y * h);
+          ctx.lineTo(pb.x * w, pb.y * h);
+          ctx.stroke();
+        });
+
+        [11, 12, 15, 16, 23, 24, 25, 26, 27, 28].forEach(idx => {
+          const p = landmarks[idx];
+          if (!p) return;
+          const isAffLegNode = (state.affectedSide === 'left' && (idx === 25 || idx === 27)) ||
+                               (state.affectedSide === 'right' && (idx === 26 || idx === 28));
+          ctx.fillStyle = (isAffLegNode && isAdductionAlert) ? '#EF4444' : ((idx === 15 || idx === 16) ? '#FACC15' : '#FFFFFF');
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, (isAffLegNode && isAdductionAlert) ? 5.5 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      drawSimulatedStickFigure(ctx, w, h, cx, isAdductionAlert) {
+        const bendOffset = Math.max(0, state.liveHipFlexion - 75) * 0.7;
+        const shY = 44 + bendOffset * 0.65;
+        const hipY = 104;
+        const kneeY = 136;
+        const ankleY = 166;
+
+        // 因為 canvas 套用 mirror-view，左腳在畫布右半 (+x)，右腳在畫布左半 (-x)
+        const leftSign = 1;
+        const rightSign = -1;
+        const lHipX = cx + 22 * leftSign;
+        const rHipX = cx + 22 * rightSign;
+
+        let lKneeX = cx + 30 * leftSign, lAnkleX = cx + 32 * leftSign;
+        let rKneeX = cx + 30 * rightSign, rAnkleX = cx + 32 * rightSign;
+
+        if (isAdductionAlert) {
+          if (state.affectedSide === 'left') {
+            lKneeX = cx - 14;
+            lAnkleX = cx - 26;
+          } else {
+            rKneeX = cx + 14;
+            rAnkleX = cx + 26;
+          }
+        }
+
+        ctx.strokeStyle = state.safetyStatus === 'safe' ? '#2DD4BF' : '#F87171';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+
+        const segs = [
+          [cx - 24, shY, cx + 24, shY],
+          [cx - 24, shY, rHipX, hipY],
+          [cx + 24, shY, lHipX, hipY],
+          [rHipX, hipY, lHipX, hipY],
+          [lHipX, hipY, lKneeX, kneeY], [lKneeX, kneeY, lAnkleX, ankleY],
+          [rHipX, hipY, rKneeX, kneeY], [rKneeX, kneeY, rAnkleX, ankleY]
+        ];
+        segs.forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        });
+
+        // 頭
+        ctx.fillStyle = '#E2E8F0';
+        ctx.beginPath(); ctx.arc(cx, shY - 14, 10, 0, Math.PI * 2); ctx.fill();
+
+        // 標記患側膝蓋與足踝
+        const affPts = state.affectedSide === 'left'
+          ? [[lKneeX, kneeY], [lAnkleX, ankleY]]
+          : [[rKneeX, kneeY], [rAnkleX, ankleY]];
+        affPts.forEach(([px, py]) => {
+          ctx.fillStyle = isAdductionAlert ? '#EF4444' : '#FACC15';
+          ctx.beginPath(); ctx.arc(px, py, isAdductionAlert ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
+
+    const poseTracker = new PoseTracker();
+
+    /* =====================================================================
+       6. 三大關卡玩法與即時骨科安全守護核心邏輯
+       ===================================================================== */
+    const LEVEL2_ITEM_POOL = ['茶杯', '毛巾', '眼鏡盒', '蘋果', '電視遙控'];
+
+    function getAffectedLabel() {
+      return state.affectedSide === 'left' ? '左腳（患側）' : '右腳（患側）';
+    }
+    function getSoundLabel() {
+      return state.affectedSide === 'left' ? '右腳（健側）' : '左腳（健側）';
+    }
+
+    function setInstructionUI(stepBadge, text, showStandBadge = false, tagText = '步驟指引', tagStyle = 'rehab') {
+      document.getElementById('instructionStepIcon').textContent = stepBadge;
+      document.getElementById('instructionText').textContent = text;
+      document.getElementById('standUpBadge').classList.toggle('hidden', !showStandBadge);
+
+      const tagEl = document.getElementById('instructionTag');
+      if (tagEl) {
+        tagEl.textContent = tagText;
+        tagEl.className = tagStyle === 'amber'
+          ? 'text-xs font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-lg border border-amber-300'
+          : 'text-xs font-extrabold text-rehab-700 bg-rehab-50 px-2 py-0.5 rounded-lg border border-rehab-200';
+      }
+    }
+
+    function showPraiseBanner(text) {
+      const el = document.getElementById('praiseBanner');
+      document.getElementById('praiseBannerText').textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(showPraiseBanner._timer);
+      showPraiseBanner._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function updateHudCounters() {
+      document.getElementById('hudPatientBadge').textContent = state.patientRef;
+      document.getElementById('hudScoreText').textContent = `${state.score} 分`;
+
+      const isTimed = state.timeLimitMin > 0;
+      if (state.level === 1) {
+        document.getElementById('hudLevelBadge').textContent = state.useReacher
+          ? '關卡一：長柄夾穿脫格仔褲'
+          : '關卡一：安全穿脫格仔褲';
+        document.getElementById('hudProgressText').textContent = isTimed
+          ? `已完成 ${state.stars} 組（第 ${state.l1Round} 組）`
+          : `第 ${Math.min(state.l1Round, state.l1TotalRounds)} / ${state.l1TotalRounds} 組`;
+      } else if (state.level === 2) {
+        document.getElementById('hudLevelBadge').textContent = '關卡二：屋企安全取物';
+        document.getElementById('hudProgressText').textContent = isTimed
+          ? `已取 ${state.l2ItemIndex} 件`
+          : `已取 ${state.l2ItemIndex} / ${state.l2TotalItems} 件`;
+      } else {
+        document.getElementById('hudLevelBadge').textContent = '關卡三：長柄鞋抽著鞋襪';
+        document.getElementById('hudProgressText').textContent = isTimed
+          ? `已完成 ${state.stars} 對（第 ${state.l3Round} 對）`
+          : `第 ${Math.min(state.l3Round, state.l3TotalRounds)} / ${state.l3TotalRounds} 對`;
+      }
+    }
+
+    /**
+     * NEW：活動時限計時器（支援無限時間正向計時，及 5/10/15 分鐘倒數＋最後 1 分鐘語音＋30 秒脈動＋自動結算）
+     */
+    function updateSessionTimer(dt) {
+      state.elapsedSec += dt;
+      const timerPill = document.getElementById('hudTimerPill');
+      const timerText = document.getElementById('hudTimerText');
+
+      if (state.timeLimitMin === 0) {
+        timerText.textContent = `無限時間｜已練 ${formatDurationMMSS(state.elapsedSec)}`;
+        timerPill.className = 'bg-slate-900/95 backdrop-blur px-3.5 py-1.5 rounded-2xl shadow-md border-2 border-slate-700 text-white flex items-center gap-1.5 transition-all';
+        return;
+      }
+
+      state.remainingSec = Math.max(0, state.remainingSec - dt);
+      const displaySec = Math.ceil(state.remainingSec);
+      timerText.textContent = `剩餘 ${formatDurationMMSS(displaySec)}`;
+
+      // 剩餘最後 1 分鐘廣東話溫馨鼓勵
+      if (!state.oneMinWarned && state.remainingSec <= 60 && state.remainingSec > 10) {
+        state.oneMinWarned = true;
+        showToast('⏱️ 仲有最後一分鐘呀，慢慢嚟，加油！', 'warning');
+        audioEngine.speak('仲有最後一分鐘呀，慢慢嚟，加油！', { isWarning: false, interrupt: false });
+      }
+
+      // 最後 30 秒轉暖橙色輕微脈動
+      if (state.remainingSec <= 30 && state.remainingSec > 0) {
+        timerPill.className = 'bg-orange-500/95 backdrop-blur px-3.5 py-1.5 rounded-2xl shadow-lg border-2 border-amber-200 text-white flex items-center gap-1.5 animate-pulse';
+      } else {
+        timerPill.className = 'bg-rehab-800/95 backdrop-blur px-3.5 py-1.5 rounded-2xl shadow-md border-2 border-rehab-400 text-white flex items-center gap-1.5 transition-all';
+      }
+
+      // 倒數歸零自動結算並跳轉臨床成績表
+      if (state.remainingSec <= 0 && !state.timeUpTriggered) {
+        state.timeUpTriggered = true;
+        audioEngine.playCelebration();
+        finishSessionAndShowReport(true);
+      }
+    }
+
+    /* ---------------- 關卡一：完整安全穿脫長褲訓練（步驟 1–4 著長褲 → 步驟 5–8 相反順序脫長褲） ---------------- */
+    function startLevel1Step(step) {
+      state.l1Step = step;
+      state.holdDuration = (state.useReacher && (step === 1 || step === 8)) ? 1.15 : 1.0;
+      state.holdTimer = 0;
+      state.lastTickStep = 0;
+      state.autoStepActive = false;
+      scene3D.configureLevel1Targets(step);
+      updateHudCounters();
+
+      const aff = getAffectedLabel();
+      const sound = getSoundLabel();
+      let prompt = '';
+      const isUndressing = step >= 5;
+      const phaseTag = isUndressing ? `👖 脫長褲階段（步驟 ${step}/8）` : `👖 著長褲階段（步驟 ${step}/8）`;
+      const phaseStyle = isUndressing ? 'amber' : 'rehab';
+
+      if (step === 1) {
+        prompt = state.useReacher
+          ? `第一步（著長褲）：坐直背脊唔好彎腰，用長柄夾夾實格仔褲腳邊，慢慢放低套入【${aff}】隻腳，再順勢拉上小腿！`
+          : `第一步（著長褲）：坐定定挺直腰背，先將手慢慢伸向【${aff}】小腿，將醫院格仔褲管套入隻腳！`;
+      } else if (step === 2) {
+        prompt = state.useReacher
+          ? `第二步：做得好！而家放低長柄夾，直接用手幫【${sound}】隻腳套入另一邊格仔褲管！`
+          : `第二步：做得好！而家輪到【${sound}】隻腳套入另一邊格仔褲管！`;
+      } else if (step === 3) {
+        prompt = '第三步：兩隻腳都套好啦！雙手一齊慢慢將條格仔褲拉上大腿，記住保持背脊挺直，唔好彎腰太低呀！';
+      } else if (step === 4) {
+        prompt = '第四步：慢慢挺直腰背，雙手拉好同整理腰間條橡筋褲頭，安全著好條格仔長褲！';
+      } else if (step === 5) {
+        prompt = '第五步（脫長褲）：坐穩挺直背脊，雙手捉住腰間條橡筋褲頭，慢慢將條格仔褲鬆開推落大腿！';
+      } else if (step === 6) {
+        prompt = '第六步：做得好！雙手一齊順住大腿，慢慢將條格仔褲推落膝頭同小腿位置，記住唔好彎腰太低呀！';
+      } else if (step === 7) {
+        prompt = `第七步：除褲記得先除健側！坐穩直接用手幫【${sound}】慢慢褪出褲管！`;
+      } else {
+        prompt = state.useReacher
+          ? `第八步（最後一步）：拎起長柄夾！坐直背脊唔好彎腰，用長柄夾夾實或者輕輕推開格仔褲腳邊，幫【${aff}】安全褪出褲管！`
+          : `第八步（最後一步）：保持背脊挺直，慢慢幫【${aff}】褪出最後一邊格仔褲管！完成！`;
+      }
+
+      setInstructionUI(String(step), prompt, false, phaseTag, phaseStyle);
+      audioEngine.speak(prompt, { isWarning: false, interrupt: true });
+    }
+
+    function completeLevel1Step() {
+      state.l1TransitionLock = true;
+      state.holdTimer = 0;
+      document.getElementById('holdProgressWrapper').classList.add('hidden');
+      state.score += 25;
+      updateHudCounters();
+
+      const tp = scene3D.trouserParts;
+
+      if (state.l1Step === 1) {
+        if (state.affectedSide === 'left') tp.animLeftShin = 1; else tp.animRightShin = 1;
+        tp.waistStage = 1;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(scene3D.l1RingA.position, 22);
+        if (state.useReacher) showPraiseBanner('用長柄夾套好患側隻腳並拉上小腿啦！可以放低長柄夾！');
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(2); }, 950);
+      } else if (state.l1Step === 2) {
+        if (state.affectedSide === 'left') tp.animRightShin = 1; else tp.animLeftShin = 1;
+        tp.waistStage = 2;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(scene3D.l1RingA.position, 22);
+        showPraiseBanner('健側隻腳都套好褲管啦！');
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(3); }, 950);
+      } else if (state.l1Step === 3) {
+        tp.animThighs = 1;
+        tp.waistStage = 3;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(0, 1.05, 0.7), 26);
+        showPraiseBanner('雙手拉上大腿啦，好穩陣！');
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(4); }, 1000);
+      } else if (state.l1Step === 4) {
+        tp.animWaist = 1;
+        tp.waistStage = 4;
+        state.score += 25;
+        updateHudCounters();
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(0, 1.45, 0.45), 34);
+        showPraiseBanner('格仔長褲著好啦！接著練習安全脫長褲！');
+        audioEngine.speak('格仔長褲著好啦，好穩陣！而家我哋接著練習安全脫長褲，步驟係啱啱相反嘅！', { isWarning: false, interrupt: true });
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(5); }, 2500);
+      } else if (state.l1Step === 5) {
+        tp.animWaist = 0;
+        tp.waistStage = 3;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(0, 1.25, 0.55), 22);
+        showPraiseBanner('褲頭鬆開推落大腿啦！');
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(6); }, 950);
+      } else if (state.l1Step === 6) {
+        tp.animThighs = 0;
+        tp.waistStage = 2;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(0, 0.95, 0.8), 24);
+        showPraiseBanner('推落膝頭同小腿啦，做得好！');
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(7); }, 950);
+      } else if (state.l1Step === 7) {
+        if (state.affectedSide === 'left') tp.animRightShin = 0; else tp.animLeftShin = 0;
+        tp.waistStage = 1;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(scene3D.l1RingA.position, 24);
+        showPraiseBanner(state.useReacher ? '健側隻腳褪出啦！最後拎起長柄夾除患側！' : '健側隻腳安全褪出褲管啦！');
+        setTimeout(() => { state.l1TransitionLock = false; if (state.isRunning) startLevel1Step(8); }, 1050);
+      } else {
+        if (state.affectedSide === 'left') tp.animLeftShin = 0; else tp.animRightShin = 0;
+        tp.waistStage = 0;
+        state.stars += 1;
+        state.score += 50;
+        updateHudCounters();
+        audioEngine.playCelebration();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(0, 1.35, 0.6), 56);
+        const doneMsg = state.useReacher
+          ? '安全著好又順利除好醫院格仔長褲啦！用長柄夾又穩陣又冇彎腰，你好叻呀！'
+          : '安全著好又順利除好醫院格仔長褲啦！穿脫步驟好清晰，你好叻呀！';
+        showPraiseBanner(doneMsg);
+        audioEngine.speak(`${doneMsg}獲得一粒金星！`, { isWarning: false, interrupt: true });
+
+        setTimeout(() => {
+          state.l1TransitionLock = false;
+          if (!state.isRunning) return;
+          if (state.timeLimitMin > 0 || state.l1Round < state.l1TotalRounds) {
+            state.l1Round += 1;
+            scene3D.resetTrousers();
+            startLevel1Step(1);
+          } else {
+            finishSessionAndShowReport(false);
+          }
+        }, 3000);
+      }
+    }
+
+    /* ---------------- 關卡二：屋企安全取物訓練（無限 6 件／定時循環） ---------------- */
+    function spawnNextLevel2Item() {
+      state.holdDuration = 0.8;
+      state.holdTimer = 0;
+      state.lastTickStep = 0;
+      state.autoStepActive = false;
+
+      // 定時循環模式每滿 6 件清空托盤，保持畫面整潔
+      if (state.timeLimitMin > 0 && state.l2ItemIndex > 0 && state.l2ItemIndex % 6 === 0) {
+        scene3D.clearLevel2TrayItems();
+      }
+      updateHudCounters();
+
+      const idx = state.l2ItemIndex;
+      const itemName = LEVEL2_ITEM_POOL[idx % LEVEL2_ITEM_POOL.length];
+      const isStandChallenge = (!state.seatedOnly && ((idx + 1) % 3 === 0));
+
+      let zoneName = '';
+      const pos = new THREE.Vector3();
+
+      if (isStandChallenge) {
+        const highZones = [
+          { label: '高處左邊木架', pos: new THREE.Vector3(-0.95, 2.34, -0.45) },
+          { label: '高處右邊木架', pos: new THREE.Vector3(0.95, 2.34, -0.45) }
+        ];
+        const chosen = highZones[Math.floor(idx / 3) % highZones.length];
+        zoneName = chosen.label;
+        pos.copy(chosen.pos);
+      } else {
+        const safeZones = [
+          { label: '左上方', pos: new THREE.Vector3(-1.05, 1.56, -0.25) },
+          { label: '右上方', pos: new THREE.Vector3(1.05, 1.56, -0.25) },
+          { label: '正前方', pos: new THREE.Vector3(0.0, 1.54, -0.20) }
+        ];
+        const chosen = safeZones[idx % safeZones.length];
+        zoneName = chosen.label;
+        pos.copy(chosen.pos);
+      }
+
+      state.l2CurrentItem = { name: itemName, zone: zoneName, pos, isStandChallenge };
+      scene3D.spawnLevel2Item(state.l2CurrentItem);
+
+      const prompt = isStandChallenge
+        ? `雙腳踩穩慢慢企起身，伸手拎起${zoneName}個「${itemName}」，拎完再慢慢坐返低！`
+        : `請慢慢伸手，拎起${zoneName}個「${itemName}」！`;
+
+      setInstructionUI(String(idx + 1), prompt, isStandChallenge);
+      audioEngine.speak(prompt, { isWarning: false, interrupt: true });
+    }
+
+    function completeLevel2Item() {
+      state.l2TransitionLock = true;
+      state.holdTimer = 0;
+      document.getElementById('holdProgressWrapper').classList.add('hidden');
+
+      state.score += state.l2CurrentItem?.isStandChallenge ? 60 : 40;
+      state.l2ItemIndex += 1;
+      updateHudCounters();
+
+      audioEngine.playChime();
+      scene3D.spawnCelebrationBurst(state.l2CurrentItem.pos, 28);
+      scene3D.flyCurrentItemToTray();
+
+      const praise = PRAISE_PHRASES[(state.l2ItemIndex - 1) % PRAISE_PHRASES.length];
+      showPraiseBanner(praise);
+      audioEngine.speak(praise, { isWarning: false, interrupt: true });
+
+      setTimeout(() => {
+        state.l2TransitionLock = false;
+        if (!state.isRunning) return;
+        if (state.timeLimitMin > 0 || state.l2ItemIndex < state.l2TotalItems) {
+          spawnNextLevel2Item();
+        } else {
+          audioEngine.playCelebration();
+          finishSessionAndShowReport(false);
+        }
+      }, 1750);
+    }
+
+    /* ---------------- 關卡三：使用長柄鞋抽安全著鞋襪（無限 2 對／定時循環） ---------------- */
+    function startLevel3Step(step) {
+      state.l3Step = step;
+      state.holdDuration = (step === 3 || step === 4) ? 1.2 : 1.0;
+      state.holdTimer = 0;
+      state.lastTickStep = 0;
+      state.autoStepActive = false;
+      scene3D.configureLevel3Targets(step);
+      updateHudCounters();
+
+      const aff = getAffectedLabel();
+      const sound = getSoundLabel();
+      let prompt = '';
+
+      if (step === 1) {
+        prompt = `第一步：坐直背脊，雙腳微微分開唔好拍埋。將穿襪輔助器對準【${aff}】腳趾，慢慢套入隻襪！`;
+      } else if (step === 2) {
+        prompt = `第二步：做得好！保持背脊挺直，雙手慢慢向上拉起繩帶，幫【${aff}】拉好隻襪！`;
+      } else if (step === 3) {
+        prompt = `第三步：拎起長柄鞋抽！坐直唔好彎腰，將長柄鞋抽對準【${aff}】鞋踭後面個發光圈，慢慢滑入隻鞋！`;
+      } else {
+        prompt = `第四步：好叻呀！再將長柄鞋抽移去【${sound}】鞋踭後面，幫另一隻腳安全著好隻鞋！`;
+      }
+
+      setInstructionUI(String(step), prompt, false);
+      audioEngine.speak(prompt, { isWarning: false, interrupt: true });
+    }
+
+    function completeLevel3Step() {
+      state.l3TransitionLock = true;
+      state.holdTimer = 0;
+      document.getElementById('holdProgressWrapper').classList.add('hidden');
+      state.score += 35;
+      updateHudCounters();
+
+      const affX = state.affectedSide === 'left' ? -0.30 : 0.30;
+      const a = scene3D.l3Anim;
+
+      if (state.l3Step === 1) {
+        // 穿襪輔助器將棉襪套上患側腳趾
+        a.affSockStage = 1;
+        a.sockAidTarget.set(affX, 0.14, 0.98);
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(affX, 0.25, 1.0), 22);
+        setTimeout(() => { state.l3TransitionLock = false; if (state.isRunning) startLevel3Step(2); }, 950);
+      } else if (state.l3Step === 2) {
+        // 棉襪服貼拉上患側腳踝，穿襪輔助器平滑提起移開
+        a.affSockStage = 2;
+        a.sockAidTarget.set(affX, 1.85, 1.15);
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(affX, 0.45, 0.85), 26);
+        setTimeout(() => { state.l3TransitionLock = false; if (state.isRunning) startLevel3Step(3); }, 1100);
+      } else if (state.l3Step === 3) {
+        // 患側防滑魔術貼鞋平滑滑入患側腳
+        if (state.affectedSide === 'left') a.leftShoeOn = 1; else a.rightShoeOn = 1;
+        audioEngine.playChime();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(affX, 0.28, 0.95), 30);
+        showPraiseBanner('患側隻鞋安全著好啦！');
+        setTimeout(() => { state.l3TransitionLock = false; if (state.isRunning) startLevel3Step(4); }, 1150);
+      } else {
+        // 健側鞋滑入完成整對鞋襪
+        if (state.affectedSide === 'left') a.rightShoeOn = 1; else a.leftShoeOn = 1;
+        state.stars += 1;
+        state.score += 60;
+        updateHudCounters();
+        audioEngine.playCelebration();
+        scene3D.spawnCelebrationBurst(new THREE.Vector3(0, 0.6, 0.95), 58);
+        showPraiseBanner('兩隻鞋襪都安全著好啦！又穩陣又冇彎腰，你好叻呀！');
+        audioEngine.speak('兩隻鞋襪都安全著好啦！又穩陣又冇彎腰，你好叻呀！', { isWarning: false, interrupt: true });
+
+        setTimeout(() => {
+          state.l3TransitionLock = false;
+          if (!state.isRunning) return;
+          if (state.timeLimitMin > 0 || state.l3Round < state.l3TotalRounds) {
+            state.l3Round += 1;
+            scene3D.resetLevel3Visuals();
+            startLevel3Step(1);
+          } else {
+            finishSessionAndShowReport(false);
+          }
+        }, 3000);
+      }
+    }
+
+    /* ---------------- 即時三大骨科安全守護引擎（屈髖 1s/2s/5s 自選緩衝 + 過中線 0.6s + 前傾 0.8s） ---------------- */
+    function evaluateOrthopedicSafety(dt) {
+      if (state.trackingMode === 'sim') {
+        state.liveHipFlexion = state.liveHipFlexion * 0.78 + state.simHipFlexion * 0.22;
+        state.liveTrunkLean = state.liveTrunkLean * 0.78 + state.simTrunkLean * 0.22;
+        state.liveAdductionRaw = state.simAdductionActive;
+        // 模擬模式亦每幀更新 PiP 骨架與中線示意圖
+        poseTracker.drawPreviewSkeleton(null);
+      }
+
+      const hipDeg = Math.round(state.liveHipFlexion);
+      const leanDeg = Math.round(state.liveTrunkLean);
+
+      const hipExceeded = state.thrShieldEnabled && (state.liveHipFlexion > state.thrThreshold);
+      const adductionExceeded = state.adductionShieldEnabled && state.liveAdductionRaw;
+      const leanExceeded = state.liveTrunkLean > 42;
+
+      // 屈髖緩衝：超標時累加，一旦病人坐直即刻歸零（避免短暫動作過度提醒）
+      if (hipExceeded) {
+        state.hipViolationSec = Math.min(state.thrSensitivitySec + 0.5, state.hipViolationSec + dt);
+      } else {
+        state.hipViolationSec = 0;
+      }
+
+      // 過中線緩衝 0.6s；軀幹急劇前傾緩衝 0.8s
+      state.adductionViolationSec = adductionExceeded ? (state.adductionViolationSec + dt) : 0;
+      state.leanViolationSec = leanExceeded ? (state.leanViolationSec + dt) : 0;
+
+      const hipAlertActive = state.thrShieldEnabled && (state.hipViolationSec >= state.thrSensitivitySec);
+      const hipBuffering = state.thrShieldEnabled && hipExceeded && !hipAlertActive;
+      const adductionAlertActive = state.adductionShieldEnabled && (state.adductionViolationSec >= 0.6);
+      const leanAlertActive = state.leanViolationSec >= 0.8;
+
+      // 獨立統計各類警示觸發次數（邊緣上升沿計算，緩衝期間絕不累加）
+      if (hipAlertActive && !state.wasHipAlerting) {
+        state.hipAlertCount += 1;
+        audioEngine.playWarningTone();
+      }
+      if (adductionAlertActive && !state.wasAdductionAlerting) {
+        state.adductionAlertCount += 1;
+        audioEngine.playWarningTone();
+      }
+      if (leanAlertActive && !state.wasLeanAlerting) {
+        state.leanAlertCount += 1;
+        audioEngine.playWarningTone();
+      }
+      state.wasHipAlerting = hipAlertActive;
+      state.wasAdductionAlerting = adductionAlertActive;
+      state.wasLeanAlerting = leanAlertActive;
+
+      // 決定主要顯示狀態（過中線與屈髖超標為最高優先級）
+      let newStatus = 'safe';
+      if (adductionAlertActive) newStatus = 'adduction_warning';
+      else if (hipAlertActive) newStatus = 'hip_warning';
+      else if (leanAlertActive) newStatus = 'lean_warning';
+
+      // 合規率與安全範圍 AROM 統計
+      state.totalFrames += 1;
+      if (newStatus === 'safe') {
+        state.safeFrames += 1;
+        if (!hipExceeded && hipDeg > state.maxSafeHipFlexion && hipDeg <= state.thrThreshold) {
+          state.maxSafeHipFlexion = hipDeg;
+        }
+      }
+
+      // 更新頂部 HUD 屈髖膠囊（🟢 安全 / 🟡 緩衝中 / 🔴 警示中 + 靈敏度標籤）
+      const hipPill = document.getElementById('hudHipPill');
+      const hipStatusLabel = document.getElementById('hudHipStatusLabel');
+      const hipText = document.getElementById('hudHipAngle');
+      const hipSensTag = document.getElementById('hudHipSensTag');
+
+      hipText.textContent = `${hipDeg}°`;
+      hipSensTag.textContent = state.thrShieldEnabled
+        ? `上限 ${state.thrThreshold}°｜靈敏度 ${state.thrSensitivitySec}秒`
+        : '屈髖保護已關';
+
+      if (hipAlertActive) {
+        hipPill.className = 'bg-rose-100/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-rose-500 flex items-center gap-1.5 transition-colors';
+        hipStatusLabel.className = 'font-black text-rose-800 text-xs md:text-sm animate-pulse';
+        hipStatusLabel.textContent = '🔴 警示中';
+        hipText.className = 'font-black text-rose-800 text-base md:text-lg';
+      } else if (hipBuffering) {
+        hipPill.className = 'bg-amber-100/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-amber-400 flex items-center gap-1.5 transition-colors';
+        hipStatusLabel.className = 'font-black text-amber-800 text-xs md:text-sm';
+        hipStatusLabel.textContent = '🟡 偵測緩衝中';
+        hipText.className = 'font-black text-amber-900 text-base md:text-lg';
+      } else {
+        hipPill.className = 'bg-emerald-50/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-emerald-400 flex items-center gap-1.5 transition-colors';
+        hipStatusLabel.className = 'font-black text-emerald-800 text-xs md:text-sm';
+        hipStatusLabel.textContent = '🟢 安全';
+        hipText.className = 'font-black text-emerald-800 text-base md:text-lg';
+      }
+
+      // 更新屈髖敏感度動態黃色緩衝進度條（僅在緩衝期間顯示，絕不響語音）
+      const bufferBanner = document.getElementById('hipBufferBanner');
+      if (hipBuffering && newStatus === 'safe') {
+        const pct = Math.min(100, (state.hipViolationSec / state.thrSensitivitySec) * 100);
+        bufferBanner.classList.remove('hidden');
+        document.getElementById('hipBufferTimerText').textContent =
+          `${state.hipViolationSec.toFixed(1)}秒 / ${state.thrSensitivitySec.toFixed(1)}秒`;
+        document.getElementById('hipBufferBarFill').style.width = `${pct}%`;
+      } else {
+        bufferBanner.classList.add('hidden');
+      }
+
+      // 更新頂部 HUD 雙腳中線安全膠囊 ＋ PiP 邊框顏色
+      const midPill = document.getElementById('hudMidlinePill');
+      const midStatus = document.getElementById('hudMidlineStatus');
+      const pipCard = document.getElementById('pipCard');
+      const pipBadge = document.getElementById('pipMidlineBadge');
+
+      if (adductionAlertActive || adductionExceeded) {
+        midPill.className = 'bg-red-100/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-red-600 flex items-center gap-1.5 animate-pulse';
+        midStatus.className = 'font-black text-red-800 text-xs md:text-sm';
+        midStatus.textContent = '🔴 過中線警示！';
+        pipCard.className = 'fixed right-3 top-28 md:top-20 z-30 w-44 sm:w-52 bg-slate-900/95 rounded-2xl p-2 shadow-2xl border-2 border-red-500 overflow-hidden transition-colors';
+        pipBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-red-600 text-white font-black animate-pulse';
+        pipBadge.textContent = '過中線！';
+      } else {
+        midPill.className = 'bg-emerald-50/95 backdrop-blur px-3 py-1.5 rounded-2xl shadow-md border-2 border-emerald-400 flex items-center gap-1.5 transition-colors';
+        midStatus.className = 'font-black text-emerald-800 text-xs md:text-sm';
+        midStatus.textContent = state.adductionShieldEnabled ? '🟢 正常分開' : '⚪ 保護已關';
+        pipCard.className = 'fixed right-3 top-28 md:top-20 z-30 w-44 sm:w-52 bg-slate-900/95 rounded-2xl p-2 shadow-2xl border-2 border-slate-700 overflow-hidden transition-colors';
+        pipBadge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-600/80 text-white font-extrabold';
+        pipBadge.textContent = '中線安全';
+      }
+
+      // 更新全螢幕警示邊框、特大橫幅與廣東話語音提醒
+      const borderEl = document.getElementById('safetyBorderOverlay');
+      const cardEl = document.getElementById('safetyWarningCard');
+      const innerEl = document.getElementById('safetyWarningInner');
+      const titleEl = document.getElementById('safetyWarningTitle');
+      const subEl = document.getElementById('safetyWarningSub');
+
+      if (newStatus === 'adduction_warning') {
+        borderEl.className = 'pointer-events-none fixed inset-0 z-30 safety-border-red';
+        cardEl.classList.remove('hidden');
+        innerEl.className = 'bg-red-600/95 text-white rounded-3xl px-7 py-6 shadow-2xl border-4 border-white max-w-2xl text-center';
+        titleEl.textContent = '⚠️ 小心！患側腳唔好拗過中線／翹腳！';
+        subEl.textContent = '雙腳微微分開坐穩呀！安全姿勢恢復後會繼續計分';
+        audioEngine.speak('老友記小心呀！隻腳唔好拗過中間線，亦唔好翹腳，雙腳微微分開坐穩呀！', { isWarning: true, interrupt: true });
+      } else if (newStatus === 'hip_warning') {
+        borderEl.className = 'pointer-events-none fixed inset-0 z-30 safety-border-red';
+        cardEl.classList.remove('hidden');
+        innerEl.className = 'bg-red-600/95 text-white rounded-3xl px-7 py-6 shadow-2xl border-4 border-white max-w-2xl text-center';
+        titleEl.textContent = '⚠️ 小心！唔好彎腰太低！';
+        subEl.textContent = `屈髖已持續超過 ${state.thrThreshold}° 達 ${state.thrSensitivitySec} 秒，請伸直背脊，用輔助器幫手！`;
+        audioEngine.speak('停一停呀老友記！唔好彎腰太低，伸直少少背脊，用輔助器幫手呀！', { isWarning: true, interrupt: true });
+      } else if (newStatus === 'lean_warning') {
+        borderEl.className = 'pointer-events-none fixed inset-0 z-30 safety-border-amber';
+        cardEl.classList.remove('hidden');
+        innerEl.className = 'bg-amber-600/95 text-white rounded-3xl px-7 py-6 shadow-2xl border-4 border-white max-w-2xl text-center';
+        titleEl.textContent = '⚠️ 慢慢嚟！坐穩啲唔好太前傾！';
+        subEl.textContent = `軀幹前傾達 ${leanDeg}°，請慢慢挺直身軀保持平衡`;
+        audioEngine.speak('慢慢嚟，坐穩啲先，身體唔好太前傾呀！', { isWarning: true, interrupt: true });
+      } else {
+        borderEl.className = 'pointer-events-none fixed inset-0 z-30 hidden';
+        cardEl.classList.add('hidden');
+      }
+
+      state.safetyStatus = newStatus;
+    }
+
+    /* ---------------- 目標碰觸與停留判定 ---------------- */
+    function evaluateTargetInteraction(dt) {
+      // 安全警示期間暫停計分及停留進度
+      if (state.safetyStatus !== 'safe') {
+        document.getElementById('holdProgressWrapper').classList.add('hidden');
+        return;
+      }
+
+      // 無鏡頭模擬測試模式：「一鍵完成目前步驟」自動引導雙手、長柄夾或長柄鞋抽移向目標光圈
+      if (state.trackingMode === 'sim' && state.autoStepActive) {
+        if (state.level === 1 && !state.l1TransitionLock) {
+          if (state.useReacher && (state.l1Step === 1 || state.l1Step === 8)) {
+            const gripTarget = scene3D.l1RingA.position.clone().sub(scene3D.reacherTipOffset);
+            state.rightHandTarget.copy(gripTarget);
+          } else if (state.l1Step === 1 || state.l1Step === 2 || state.l1Step === 7 || state.l1Step === 8) {
+            if (scene3D.l1RingA.position.x < 0) {
+              state.leftHandTarget.copy(scene3D.l1RingA.position);
+            } else {
+              state.rightHandTarget.copy(scene3D.l1RingA.position);
+            }
+          } else {
+            state.leftHandTarget.copy(scene3D.l1RingA.position);
+            state.rightHandTarget.copy(scene3D.l1RingB.position);
+          }
+        } else if (state.level === 2 && !state.l2TransitionLock && state.l2CurrentItem) {
+          if (scene3D.l2TargetRing.position.x < 0) {
+            state.leftHandTarget.copy(scene3D.l2TargetRing.position);
+          } else {
+            state.rightHandTarget.copy(scene3D.l2TargetRing.position);
+          }
+        } else if (state.level === 3 && !state.l3TransitionLock) {
+          if (state.l3Step === 1 || state.l3Step === 2) {
+            state.leftHandTarget.copy(scene3D.l3RingA.position);
+            state.rightHandTarget.copy(scene3D.l3RingB.position);
+          } else {
+            const gripTarget = scene3D.l3RingA.position.clone().sub(scene3D.shoehornTipOffset);
+            state.rightHandTarget.copy(gripTarget);
+          }
+        }
+      }
+
+      const lPos = scene3D.leftHandOrb.position;
+      const rPos = scene3D.rightHandOrb.position;
+      let isTouching = false;
+
+      if (state.level === 1 && !state.l1TransitionLock) {
+        if (state.useReacher && (state.l1Step === 1 || state.l1Step === 8)) {
+          // 長柄夾輔助模式步驟 1（著患側）與步驟 8（除患側）：檢查 3D 長柄夾黃色防滑夾頭是否對準患側格仔褲腳目標圈
+          const tipPos = scene3D.getReacherTipWorldPos();
+          const tPos = scene3D.l1RingA.position;
+          isTouching = Math.hypot(tipPos.x - tPos.x, tipPos.y - tPos.y) < 0.50;
+        } else if (state.l1Step === 1 || state.l1Step === 2 || state.l1Step === 7 || state.l1Step === 8) {
+          const tPos = scene3D.l1RingA.position;
+          isTouching = (Math.hypot(lPos.x - tPos.x, lPos.y - tPos.y) < 0.52) ||
+                       (Math.hypot(rPos.x - tPos.x, rPos.y - tPos.y) < 0.52);
+        } else {
+          const tA = scene3D.l1RingA.position, tB = scene3D.l1RingB.position;
+          isTouching = (Math.hypot(lPos.x - tA.x, lPos.y - tA.y) < 0.6 && Math.hypot(rPos.x - tB.x, rPos.y - tB.y) < 0.6) ||
+                       (Math.hypot(lPos.x - tB.x, lPos.y - tB.y) < 0.6 && Math.hypot(rPos.x - tA.x, rPos.y - tA.y) < 0.6);
+        }
+      } else if (state.level === 2 && !state.l2TransitionLock && state.l2CurrentItem) {
+        const tPos = scene3D.l2TargetRing.position;
+        isTouching = (Math.hypot(lPos.x - tPos.x, lPos.y - tPos.y) < 0.56) ||
+                     (Math.hypot(rPos.x - tPos.x, rPos.y - tPos.y) < 0.56);
+      } else if (state.level === 3 && !state.l3TransitionLock) {
+        if (state.l3Step === 1 || state.l3Step === 2) {
+          const tA = scene3D.l3RingA.position, tB = scene3D.l3RingB.position;
+          isTouching = (Math.hypot(lPos.x - tA.x, lPos.y - tA.y) < 0.58 && Math.hypot(rPos.x - tB.x, rPos.y - tB.y) < 0.58) ||
+                       (Math.hypot(lPos.x - tB.x, lPos.y - tB.y) < 0.58 && Math.hypot(rPos.x - tA.x, rPos.y - tA.y) < 0.58);
+        } else {
+          // 步驟 3 & 4：檢查 3D 長柄鞋抽匙頭是否對準鞋踭後方發光目標圈
+          const tipPos = scene3D.getShoehornTipWorldPos();
+          const tPos = scene3D.l3RingA.position;
+          isTouching = Math.hypot(tipPos.x - tPos.x, tipPos.y - tPos.y) < 0.48;
+        }
+      }
+
+      const progressWrap = document.getElementById('holdProgressWrapper');
+      const progressBar = document.getElementById('holdProgressBar');
+
+      if (isTouching) {
+        state.holdTimer += dt;
+        const pct = Math.min(100, (state.holdTimer / state.holdDuration) * 100);
+        progressWrap.classList.remove('hidden');
+        progressBar.style.width = `${pct}%`;
+
+        const tickBucket = Math.floor(pct / 25);
+        if (tickBucket > state.lastTickStep && tickBucket < 4) {
+          state.lastTickStep = tickBucket;
+          audioEngine.playHoldTick(pct / 100);
+        }
+
+        if (state.holdTimer >= state.holdDuration) {
+          if (state.level === 1) completeLevel1Step();
+          else if (state.level === 2) completeLevel2Item();
+          else completeLevel3Step();
+        }
+      } else {
+        state.holdTimer = Math.max(0, state.holdTimer - dt * 1.8);
+        if (state.holdTimer <= 0.02) {
+          state.lastTickStep = 0;
+          progressWrap.classList.add('hidden');
+        } else {
+          progressBar.style.width = `${(state.holdTimer / state.holdDuration) * 100}%`;
+        }
+      }
+    }
+
+    /* =====================================================================
+       7. 主渲染循環（60fps Animation Loop）
+       ===================================================================== */
+    let lastFrameTime = performance.now();
+
+    function animateLoop(now) {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.isRunning && scene3D) {
+        updateSessionTimer(dt);
+        if (!state.isRunning) return;
+        if (state.trackingMode === 'camera') {
+          poseTracker.processFrame(now);
+        }
+        evaluateOrthopedicSafety(dt);
+        evaluateTargetInteraction(dt);
+        scene3D.update(dt);
+      }
+    }
+
+    /* =====================================================================
+       8. 啟動、模式切換、成績表與 Excel CSV 報表匯出
+       ===================================================================== */
+    function syncSimToggleButtonsUI() {
+      const hipBtn = document.getElementById('btnSimTriggerHip');
+      const addBtn = document.getElementById('btnSimTriggerAdduction');
+      const leanBtn = document.getElementById('btnSimTriggerLean');
+
+      const hipOn = state.simHipFlexion > state.thrThreshold;
+      hipBtn.className = hipOn
+        ? 'px-3 py-2 rounded-xl bg-rose-600 text-white font-black text-xs md:text-sm border-2 border-rose-800 shadow-md transition active:scale-95'
+        : 'px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-xs md:text-sm border-2 border-rose-300 transition active:scale-95';
+      hipBtn.textContent = hipOn ? '⏹️ 停止模擬屈髖（坐直）' : `🔴 切換模擬屈髖超標 (>${state.thrThreshold}°)`;
+
+      const addOn = state.simAdductionActive;
+      addBtn.className = addOn
+        ? 'px-3 py-2 rounded-xl bg-red-600 text-white font-black text-xs md:text-sm border-2 border-red-800 shadow-md transition active:scale-95'
+        : 'px-3 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-900 font-extrabold text-xs md:text-sm border-2 border-red-300 transition active:scale-95';
+      addBtn.textContent = addOn ? '⏹️ 停止模擬過中線（分開雙腳）' : '🔴 模擬患側腳過中線／翹腳';
+
+      const leanOn = state.simTrunkLean > 42;
+      leanBtn.className = leanOn
+        ? 'px-3 py-2 rounded-xl bg-amber-600 text-white font-black text-xs md:text-sm border-2 border-amber-800 shadow-md transition active:scale-95'
+        : 'px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs md:text-sm border-2 border-amber-300 transition active:scale-95';
+      leanBtn.textContent = leanOn ? '⏹️ 停止模擬前傾（挺直）' : '🟡 模擬軀幹過度前傾';
+    }
+
+    function updateTrackingModeUI() {
+      const isSim = (state.trackingMode === 'sim');
+      document.getElementById('simControlBar').classList.toggle('hidden', !isSim);
+      document.getElementById('webcamVideo').classList.toggle('hidden', isSim);
+      document.getElementById('camStatusText').textContent = isSim ? '模擬骨架與中線' : '本地 AI 追蹤中';
+      document.getElementById('hudModeIcon').textContent = isSim ? '📷' : '🖱️';
+      document.getElementById('hudModeLabel').textContent = isSim ? '轉鏡頭模式' : '轉模擬模式';
+
+      // 僅於模擬模式＋定時模式下顯示「快進剩餘 10 秒」測試按鈕
+      document.getElementById('btnSimFastForward10s').classList.toggle('hidden', !(isSim && state.timeLimitMin > 0));
+      syncSimToggleButtonsUI();
+    }
+
+    async function startGameSession(forcedMode = null) {
+      audioEngine.unlock();
+      if (forcedMode) state.trackingMode = forcedMode;
+
+      // 讀取設定頁參數
+      state.patientRef = (document.getElementById('patientRefInput').value || 'P01').trim();
+      state.sessionDate = formatDateDDMMYYYY();
+      state.thrShieldEnabled = document.getElementById('thrShieldToggle').checked;
+      state.thrThreshold = Number(document.getElementById('thrThresholdSlider').value) || 90;
+      state.adductionShieldEnabled = document.getElementById('adductionShieldToggle').checked;
+      state.seatedOnly = document.getElementById('seatedOnlyToggle').checked;
+
+      // 重設統計與計時器
+      state.isRunning = true;
+      state.startTimeMs = Date.now();
+      state.elapsedSec = 0;
+      state.remainingSec = state.timeLimitMin * 60;
+      state.oneMinWarned = false;
+      state.timeUpTriggered = false;
+      state.score = 0;
+      state.stars = 0;
+      state.l1Round = 1; state.l1Step = 1; state.l1TransitionLock = false;
+      state.l2ItemIndex = 0; state.l2CurrentItem = null; state.l2TransitionLock = false;
+      state.l3Round = 1; state.l3Step = 1; state.l3TransitionLock = false;
+      state.holdTimer = 0;
+      state.hipViolationSec = 0; state.adductionViolationSec = 0; state.leanViolationSec = 0;
+      state.safetyStatus = 'safe';
+      state.wasHipAlerting = false; state.wasAdductionAlerting = false; state.wasLeanAlerting = false;
+      state.hipAlertCount = 0; state.adductionAlertCount = 0; state.leanAlertCount = 0;
+      state.safeFrames = 0; state.totalFrames = 0;
+      state.liveHipFlexion = 75; state.simHipFlexion = 75;
+      state.liveTrunkLean = 8; state.simTrunkLean = 8;
+      state.liveAdductionRaw = false; state.simAdductionActive = false;
+      state.maxSafeHipFlexion = 75;
+
+      const defaultZ = state.level === 2 ? 0.35 : (state.level === 3 ? 1.15 : 0.95);
+      state.leftHandTarget.set(-0.78, 1.35, defaultZ);
+      state.rightHandTarget.set(0.78, 1.35, defaultZ);
+
+      // 切換顯示畫面
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('reportModal').classList.add('hidden');
+      document.getElementById('hipBufferBanner').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      if (!scene3D) {
+        scene3D = new RehabScene3D(document.getElementById('threeCanvas'));
+      }
+      scene3D.onResize();
+      scene3D.setActiveLevel(state.level);
+      scene3D.resetTrousers();
+      scene3D.clearLevel2TrayItems();
+      scene3D.resetLevel3Visuals();
+      updateSessionTimer(0);
+
+      // 啟動追蹤模式（鏡頭失敗平滑切換至模擬測試模式）
+      if (state.trackingMode === 'camera') {
+        updateTrackingModeUI();
+        const camOk = await poseTracker.start();
+        if (!camOk) {
+          state.trackingMode = 'sim';
+          updateTrackingModeUI();
+          showToast('未能開啟鏡頭或載入 AI，已自動切換至無鏡頭模擬測試模式！', 'warning');
+        }
+      } else {
+        poseTracker.stop();
+        updateTrackingModeUI();
+      }
+
+      // 啟動對應關卡
+      if (state.level === 1) startLevel1Step(1);
+      else if (state.level === 2) spawnNextLevel2Item();
+      else startLevel3Step(1);
+    }
+
+    function buildClinicalReportData() {
+      const durationSec = Math.max(1, Math.round(state.elapsedSec));
+      const compliance = state.totalFrames > 0
+        ? Math.round((state.safeFrames / state.totalFrames) * 100)
+        : 100;
+
+      const levelMap = {
+        1: state.useReacher
+          ? '關卡一：安全穿脫長褲訓練（醫院格仔褲＋長柄夾 Reacher 輔助）'
+          : '關卡一：安全穿脫長褲訓練（醫院格仔褲徒手 ADL）',
+        2: '關卡二：屋企安全取物訓練 (居家平衡與取物 ADL)',
+        3: '關卡三：使用長柄鞋抽安全著鞋襪 (輔具穿鞋襪 ADL)'
+      };
+      const levelName = levelMap[state.level];
+      const timeLimitLabel = state.timeLimitMin === 0 ? '無限時間' : `${state.timeLimitMin} 分鐘`;
+      const sensitivityLabel = state.thrShieldEnabled
+        ? `上限 ${state.thrThreshold}°｜${state.thrSensitivitySec} 秒緩衝`
+        : '屈髖保護已關閉';
+
+      const isTimed = state.timeLimitMin > 0;
+      let completedTasks = '';
+      let taskRatio = 0;
+      if (state.level === 1) {
+        completedTasks = isTimed ? `${state.stars} 組` : `${state.stars} / ${state.l1TotalRounds} 組`;
+        taskRatio = isTimed ? Math.min(1, state.stars / 2) : (state.stars / state.l1TotalRounds);
+      } else if (state.level === 2) {
+        completedTasks = isTimed ? `${state.l2ItemIndex} 件` : `${state.l2ItemIndex} / ${state.l2TotalItems} 件`;
+        taskRatio = isTimed ? Math.min(1, state.l2ItemIndex / 4) : (state.l2ItemIndex / state.l2TotalItems);
+      } else {
+        completedTasks = isTimed ? `${state.stars} 對` : `${state.stars} / ${state.l3TotalRounds} 對`;
+        taskRatio = isTimed ? Math.min(1, state.stars / 1) : (state.stars / state.l3TotalRounds);
+      }
+
+      let starCount = 1;
+      if ((taskRatio >= 0.8 || state.score >= 150) && compliance >= 85) starCount = 3;
+      else if ((taskRatio >= 0.45 || state.score >= 60) && compliance >= 70) starCount = 2;
+
+      const sideText = state.affectedSide === 'left' ? '左腳' : '右腳';
+      const trackingText = state.trackingMode === 'camera' ? '本地 MediaPipe AI 鏡頭追蹤' : '無鏡頭模擬測試模式';
+
+      const clinicalNote =
+`【仁濟醫院職業治療部（OT）ADL 互動復康紀錄】
+日期：${state.sessionDate}｜匿名編號：${state.patientRef}｜患側：${sideText}
+訓練關卡：${levelName}
+設定活動時限：${timeLimitLabel}｜實際訓練時間：${formatDurationMMSS(durationSec)}
+追蹤模式：${trackingText}
+完成進度：${completedTasks}｜總得分：${state.score} 分
+THR 安全設定：屈髖保護 ${sensitivityLabel}｜防髖內收過中線 ${state.adductionShieldEnabled ? '開啟' : '關閉'}
+整體安全合規率：${compliance}%
+安全警示統計：屈髖超標 ${state.hipAlertCount} 次｜患側過中線／內收 ${state.adductionAlertCount} 次｜軀幹前傾(>42°) ${state.leanAlertCount} 次
+安全範圍內最大屈髖估計（AROM）：${state.maxSafeHipFlexion}°`;
+
+      return {
+        date: state.sessionDate,
+        patientRef: state.patientRef,
+        sideText,
+        levelName,
+        timeLimitLabel,
+        sensitivityLabel,
+        sensitivitySec: state.thrShieldEnabled ? state.thrSensitivitySec : 0,
+        trackingText,
+        durationStr: formatDurationMMSS(durationSec),
+        completedTasks,
+        score: state.score,
+        starCount,
+        compliance,
+        hipAlerts: state.hipAlertCount,
+        adductionAlerts: state.adductionAlertCount,
+        leanAlerts: state.leanAlertCount,
+        maxArom: state.maxSafeHipFlexion,
+        thrThreshold: state.thrThreshold,
+        clinicalNote
+      };
+    }
+
+    let lastReportData = null;
+
+    function finishSessionAndShowReport(isTimeUp = false) {
+      state.isRunning = false;
+      poseTracker.stop();
+      document.getElementById('safetyBorderOverlay').classList.add('hidden');
+      document.getElementById('safetyWarningCard').classList.add('hidden');
+      document.getElementById('hipBufferBanner').classList.add('hidden');
+      document.getElementById('holdProgressWrapper').classList.add('hidden');
+
+      const d = buildClinicalReportData();
+      lastReportData = d;
+
+      document.getElementById('reportStars').textContent = '⭐'.repeat(d.starCount) + '☆'.repeat(3 - d.starCount);
+      document.getElementById('reportPraiseLine').textContent = isTimeUp
+        ? '時間到啦！今日訓練完結，做得好好呀！'
+        : (d.starCount === 3 ? '做得非常出色呀老友記！動作安全又穩陣！'
+          : d.starCount === 2 ? '做得好好呀！再注意少少姿勢就滿分啦！'
+          : '完成訓練啦！多練習幾次會愈嚟愈順手呀！');
+
+      document.getElementById('repDate').textContent = d.date;
+      document.getElementById('repPatient').textContent = `${d.patientRef}（${d.sideText}）`;
+      document.getElementById('repLevelName').textContent = d.levelName.split(' (')[0];
+      document.getElementById('repTimeLimitActual').textContent = `${d.timeLimitLabel} / ${d.durationStr}`;
+      document.getElementById('repHipSensitivity').textContent = d.sensitivityLabel;
+      document.getElementById('repScore').textContent = `${d.completedTasks} / ${d.score} 分`;
+      document.getElementById('repCompliance').textContent = `${d.compliance}%`;
+      document.getElementById('repHipAlerts').textContent = `${d.hipAlerts} 次`;
+      document.getElementById('repHipThreshNote').textContent = state.thrShieldEnabled
+        ? `上限 ${d.thrThreshold}°｜${state.thrSensitivitySec}秒`
+        : '保護盾已關';
+      document.getElementById('repAdductionAlerts').textContent = `${d.adductionAlerts} 次`;
+      document.getElementById('repLeanAlerts').textContent = `${d.leanAlerts} 次`;
+      document.getElementById('repMaxArom').textContent = `${d.maxArom}°`;
+      document.getElementById('repClinicalPreview').textContent = d.clinicalNote;
+
+      document.getElementById('reportModal').classList.remove('hidden');
+      const endSpeech = isTimeUp
+        ? `時間到啦！今日訓練完結，做得好好呀！整體安全合規率係百分之${d.compliance}！`
+        : `今日復康訓練完成啦！整體安全合規率係百分之${d.compliance}，辛苦晒老友記！`;
+      audioEngine.speak(endSpeech, { isWarning: false, interrupt: true });
+    }
+
+    function exportReportCSV() {
+      if (!lastReportData) return;
+      const d = lastReportData;
+      const headers = [
+        '日期 (DD/MM/YYYY)', '匿名病人編號', '患側', '訓練項目',
+        '設定活動時限', '實際訓練時間', '追蹤模式',
+        '完成進度', '總得分', '整體安全合規率 (%)',
+        '屈髖超標警示次數', '屈髖警示上限 (度)', '屈髖保護敏感度 (秒)',
+        '患側腳過中線/內收警示次數', '軀幹前傾警示次數', '安全範圍最大屈髖估計 AROM (度)'
+      ];
+      const row = [
+        d.date, d.patientRef, d.sideText, d.levelName,
+        d.timeLimitLabel, d.durationStr, d.trackingText,
+        d.completedTasks, d.score, d.compliance,
+        d.hipAlerts, d.thrThreshold, d.sensitivitySec,
+        d.adductionAlerts, d.leanAlerts, d.maxArom
+      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+
+      const csvContent = '\uFEFF' + headers.join(',') + '\n' + row + '\n';
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Ortho_ADL_Report_${formatDateFilename()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已下載 Excel CSV 報表：Ortho_ADL_Report_${formatDateFilename()}.csv`, 'success');
+    }
+
+    /* =====================================================================
+       9. UI 事件綁定與初始化（window.onload）
+       ===================================================================== */
+    function bindUIEvents() {
+      document.getElementById('setupDateDisplay').textContent = formatDateDDMMYYYY();
+
+      // 患側按鈕
+      document.querySelectorAll('.side-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.affectedSide = btn.dataset.side;
+          document.querySelectorAll('.side-btn').forEach(b => {
+            const active = b.dataset.side === state.affectedSide;
+            b.className = active
+              ? 'side-btn py-3 px-4 rounded-2xl border-2 text-lg font-black transition flex items-center justify-center gap-2 bg-rehab-600 text-white border-rehab-700 shadow-md'
+              : 'side-btn py-3 px-4 rounded-2xl border-2 text-lg font-black transition flex items-center justify-center gap-2 bg-white text-slate-700 border-slate-300 hover:border-rehab-500';
+          });
+        });
+      });
+
+      // NEW：活動時限選擇（無限 / 5 / 10 / 15 分鐘）
+      document.querySelectorAll('.limit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timeLimitMin = Number(btn.dataset.limit);
+          document.querySelectorAll('.limit-btn').forEach(b => {
+            const active = Number(b.dataset.limit) === state.timeLimitMin;
+            b.className = active
+              ? 'limit-btn py-3 px-2 rounded-2xl border-2 text-center transition bg-rehab-600 text-white border-rehab-700 shadow-md'
+              : 'limit-btn py-3 px-2 rounded-2xl border-2 text-center transition bg-white text-slate-800 border-slate-300 hover:border-rehab-500';
+            const sub = b.querySelector('div:last-child');
+            if (sub) {
+              sub.className = active
+                ? 'text-[11px] font-bold opacity-90 mt-0.5'
+                : 'text-[11px] font-bold text-slate-500 mt-0.5';
+            }
+          });
+        });
+      });
+
+      // THR 90° 滑桿與開關
+      const thrToggle = document.getElementById('thrShieldToggle');
+      const thrSlider = document.getElementById('thrThresholdSlider');
+      const thrVal = document.getElementById('thrThresholdValue');
+      const thrBox = document.getElementById('thrSliderContainer');
+      thrToggle.addEventListener('change', () => {
+        thrBox.classList.toggle('opacity-40', !thrToggle.checked);
+        thrBox.classList.toggle('pointer-events-none', !thrToggle.checked);
+      });
+      thrSlider.addEventListener('input', () => {
+        thrVal.textContent = `${thrSlider.value}°`;
+      });
+
+      // NEW：THR 屈髖保護敏感度按鈕（1秒 / 2秒 / 5秒）
+      document.querySelectorAll('.sens-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.thrSensitivitySec = Number(btn.dataset.sens);
+          document.querySelectorAll('.sens-btn').forEach(b => {
+            const active = Number(b.dataset.sens) === state.thrSensitivitySec;
+            b.className = active
+              ? 'sens-btn py-2 px-2 rounded-xl border-2 text-center transition bg-rose-600 text-white border-rose-700 shadow-md'
+              : 'sens-btn py-2 px-2 rounded-xl border-2 text-center transition bg-white text-slate-700 border-rose-200 hover:border-rose-400';
+          });
+        });
+      });
+
+      // 三大關卡選擇卡片
+      const reacherBox = document.getElementById('reacherOptionBox');
+      document.querySelectorAll('.level-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.level = Number(card.dataset.level);
+          document.querySelectorAll('.level-card').forEach(c => {
+            const active = Number(c.dataset.level) === state.level;
+            c.className = active
+              ? 'level-card text-left p-3.5 rounded-2xl border-2 transition-all bg-rehab-50 border-rehab-600 ring-2 ring-rehab-500/30 shadow-md flex flex-col justify-between relative'
+              : 'level-card text-left p-3.5 rounded-2xl border-2 transition-all bg-white border-slate-300 hover:border-rehab-500 flex flex-col justify-between relative';
+          });
+          if (reacherBox) {
+            reacherBox.classList.toggle('opacity-40', state.level !== 1);
+          }
+        });
+      });
+
+      // NEW：關卡一「使用長柄夾（Reacher）輔助穿長褲」切換按鈕
+      document.querySelectorAll('.reacher-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.useReacher = (btn.dataset.reacher === 'true');
+          document.querySelectorAll('.reacher-btn').forEach(b => {
+            const active = (b.dataset.reacher === 'true') === state.useReacher;
+            b.className = active
+              ? 'reacher-btn py-2.5 px-3 rounded-2xl border-2 text-left transition bg-emerald-600 text-white border-emerald-700 shadow-md flex items-center gap-3'
+              : 'reacher-btn py-2.5 px-3 rounded-2xl border-2 text-left transition bg-white text-slate-800 border-slate-300 hover:border-emerald-500 flex items-center gap-3';
+            const sub = b.querySelector('div > div:last-child');
+            if (sub) {
+              sub.className = active
+                ? 'text-[11px] font-bold opacity-90 mt-0.5'
+                : 'text-[11px] font-bold text-slate-500 mt-0.5';
+            }
+          });
+        });
+      });
+
+      // 測試廣東話語音（解鎖 iOS 聲音）
+      document.getElementById('btnTestVoice').addEventListener('click', () => {
+        audioEngine.unlock();
+        audioEngine.playChime();
+        audioEngine.speak('老友記早晨呀！準備好未？我哋今日一齊慢慢練習安全著衫、取物同用長柄鞋抽著鞋襪呀！', { isWarning: false, interrupt: true });
+        showToast('正在播放香港廣東話測試語音（已解鎖裝置聲音）', 'info');
+      });
+
+      // 雙模式直接啟動訓練按鈕
+      document.getElementById('btnStartCamera').addEventListener('click', () => startGameSession('camera'));
+      document.getElementById('btnStartSim').addEventListener('click', () => startGameSession('sim'));
+
+      // 頂部 HUD 快捷控制
+      document.getElementById('btnHudMute').addEventListener('click', () => {
+        audioEngine.muted = !audioEngine.muted;
+        document.getElementById('hudMuteIcon').textContent = audioEngine.muted ? '🔇' : '🔊';
+        document.getElementById('hudMuteLabel').textContent = audioEngine.muted ? '廣東話：靜音' : '廣東話：開';
+        if (audioEngine.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      });
+
+      document.getElementById('btnHudPrivacy').addEventListener('click', () => {
+        state.privacyMode = !state.privacyMode;
+        document.getElementById('hudPrivacyLabel').textContent = state.privacyMode ? '私隱骨架：開' : '私隱骨架：關';
+        document.getElementById('webcamVideo').classList.toggle('opacity-0', state.privacyMode);
+        document.getElementById('privacyBadge').classList.toggle('hidden', !state.privacyMode);
+        showToast(state.privacyMode ? '已開啟私隱骨架模式（隱藏真實人臉，保留骨架與中線）' : '已關閉私隱骨架模式', 'info');
+      });
+
+      document.getElementById('btnHudToggleMode').addEventListener('click', async () => {
+        if (state.trackingMode === 'camera') {
+          poseTracker.stop();
+          state.trackingMode = 'sim';
+          updateTrackingModeUI();
+          showToast('已切換至無鏡頭模擬測試模式', 'info');
+        } else {
+          state.trackingMode = 'camera';
+          updateTrackingModeUI();
+          const ok = await poseTracker.start();
+          if (!ok) {
+            state.trackingMode = 'sim';
+            updateTrackingModeUI();
+            showToast('未能存取鏡頭，已維持於模擬測試模式', 'warning');
+          } else {
+            showToast('已切換至本地鏡頭 AI 骨架追蹤模式', 'success');
+          }
+        }
+      });
+
+      document.getElementById('btnRepeatPrompt').addEventListener('click', () => audioEngine.repeatLastInstruction());
+      document.getElementById('btnEndSession').addEventListener('click', () => finishSessionAndShowReport(false));
+
+      // 底部浮動模擬測試控制列按鈕（開關式 Toggle 方便實測 1s/2s/5s 緩衝）
+      document.getElementById('btnSimAutoStep').addEventListener('click', () => {
+        state.simHipFlexion = 75;
+        state.simTrunkLean = 8;
+        state.simAdductionActive = false;
+        state.autoStepActive = true;
+        syncSimToggleButtonsUI();
+      });
+
+      document.getElementById('btnSimTriggerHip').addEventListener('click', () => {
+        const currentlyOn = state.simHipFlexion > state.thrThreshold;
+        if (currentlyOn) {
+          state.simHipFlexion = 75;
+        } else {
+          state.simHipFlexion = Math.max(98, state.thrThreshold + 9);
+          state.simTrunkLean = 14;
+          state.simAdductionActive = false;
+        }
+        syncSimToggleButtonsUI();
+      });
+
+      document.getElementById('btnSimTriggerAdduction').addEventListener('click', () => {
+        state.simAdductionActive = !state.simAdductionActive;
+        if (state.simAdductionActive) {
+          state.simHipFlexion = 76;
+          state.simTrunkLean = 10;
+        }
+        syncSimToggleButtonsUI();
+      });
+
+      document.getElementById('btnSimTriggerLean').addEventListener('click', () => {
+        const currentlyOn = state.simTrunkLean > 42;
+        if (currentlyOn) {
+          state.simTrunkLean = 8;
+        } else {
+          state.simHipFlexion = 78;
+          state.simTrunkLean = 48;
+          state.simAdductionActive = false;
+        }
+        syncSimToggleButtonsUI();
+      });
+
+      document.getElementById('btnSimResetSafe').addEventListener('click', () => {
+        state.simHipFlexion = 75;
+        state.simTrunkLean = 8;
+        state.simAdductionActive = false;
+        syncSimToggleButtonsUI();
+      });
+
+      document.getElementById('btnSimFastForward10s').addEventListener('click', () => {
+        if (state.timeLimitMin > 0 && state.isRunning) {
+          state.remainingSec = 10;
+          state.oneMinWarned = true;
+          showToast('⏩ 已快進至最後 10 秒！即將測試倒數完結與自動成績表', 'info');
+        }
+      });
+
+      // 成績表按鈕
+      document.getElementById('btnCopySummary').addEventListener('click', () => {
+        if (lastReportData) copyTextSafely(lastReportData.clinicalNote);
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', exportReportCSV);
+      document.getElementById('btnReplayLevel').addEventListener('click', () => startGameSession(state.trackingMode));
+      document.getElementById('btnBackToSetup').addEventListener('click', () => {
+        state.isRunning = false;
+        poseTracker.stop();
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('setupScreen').classList.remove('hidden');
+      });
+    }
+
+    window.onload = function () {
+      bindUIEvents();
+      lastFrameTime = performance.now();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
