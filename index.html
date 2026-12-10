@@ -472,7 +472,16 @@
                 </button>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span class="text-xs font-extrabold text-slate-700">校準後預設觸發難度（相對個人最高抬腿角度）：</span>
+                <span class="text-xs font-extrabold text-slate-700">📐 追蹤目標關節部位（雙向校準活動範圍）：</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-l4joint="hip" class="l4-joint-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-rose-600 text-white border-rose-700 shadow-sm">🦵 髖屈曲 (0–100°)</button>
+                  <button type="button" data-l4joint="knee" class="l4-joint-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-white text-slate-700 border-slate-300 hover:border-indigo-500">🦿 膝伸展 (0–150°)</button>
+                  <button type="button" data-l4joint="ankle" class="l4-joint-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-white text-slate-700 border-slate-300 hover:border-teal-500">🦶 腳腕背屈 (DF30–PF45°)</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-cream-200/80">
+                <span class="text-xs font-extrabold text-slate-700">校準後預設觸發難度（相對個人最高活動角度）：</span>
                 <div class="flex items-center gap-1.5">
                   <button type="button" data-l4diff="0.70" class="l4-diff-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-white text-slate-700 border-slate-300 hover:border-rose-400">70% 輕鬆</button>
                   <button type="button" data-l4diff="0.85" class="l4-diff-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-rose-600 text-white border-rose-700 shadow-sm">85% 標準</button>
@@ -739,55 +748,83 @@
         </div>
       </div>
 
-      <!-- 關卡四：個人最高抬腿角度校準覆蓋層（Calibration Overlay，位於 3D 舞台內不擋上方說明框） -->
-      <div id="l4CalibrationOverlay" class="hidden absolute inset-0 z-30 bg-slate-900/55 backdrop-blur-sm p-3 sm:p-4 flex items-center justify-center overflow-y-auto">
-        <div class="w-full max-w-xl bg-white/98 rounded-3xl shadow-2xl border-2 border-rose-300 p-4 sm:p-5 space-y-3 animate-pop my-auto">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-            <div>
-              <span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-xs font-extrabold">步驟 0｜個人化動作校準</span>
-              <h3 class="text-lg sm:text-xl font-black text-slate-900 mt-1">🎯 測量你最高能抬起嘅腿部角度</h3>
+      <!-- 關卡四：雙向關節活動角度校準覆蓋層（含即時角度波形圖表與雙向 ROM 紀錄） -->
+      <div id="l4CalibrationOverlay" class="hidden absolute inset-0 z-30 bg-slate-900/55 backdrop-blur-sm p-2 sm:p-3 flex items-start sm:items-center justify-center overflow-y-auto">
+        <div class="w-full max-w-2xl bg-white/98 rounded-3xl shadow-2xl border-2 border-rose-300 p-2.5 sm:p-3.5 space-y-2 animate-pop my-auto">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] sm:text-[11px] font-extrabold">步驟 0｜雙向 ROM 校準</span>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">🎯 髖屈曲 / 膝伸展 / 腳腕背屈</h3>
             </div>
-            <span id="l4CalibModeTag" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-xs font-black shrink-0">🚲 荃灣單車遊</span>
+            <span id="l4CalibModeTag" class="px-2 py-0.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-black shrink-0">🚲 荃灣單車遊</span>
           </div>
 
-          <p class="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed">
-            請坐穩扶好，盡量安全抬起隻腳到最高舒適位置！系統會實時記錄你嘅 <span class="text-rose-700 font-black">髖、膝、腳腕</span> 最高角度，並自動調節難度。
-          </p>
-
-          <!-- 三關節實時角度與已記錄最高值 -->
+          <!-- 三關節可點擊選擇卡片（顯示雙向校準範圍 Min ↔ Max） -->
           <div class="grid grid-cols-3 gap-2">
-            <div class="bg-rose-50 rounded-2xl p-2.5 border border-rose-200 text-center">
-              <div class="text-[11px] font-bold text-rose-700">髖關節 (Hip)</div>
-              <div id="l4CalibLiveHip" class="text-2xl font-black text-rose-900 mt-0.5">75°</div>
-              <div class="text-[11px] font-extrabold text-emerald-700 mt-0.5">最高：<span id="l4CalibPeakHip">86°</span></div>
+            <button type="button" id="l4CardJointHip" data-calibjoint="hip"
+              class="l4-calib-joint-card bg-rose-50 rounded-2xl p-2 border-2 border-rose-500 ring-2 ring-rose-400/40 text-center transition shadow-sm">
+              <div class="flex items-center justify-center gap-1 text-[11px] font-black text-rose-700">
+                <span>髖 (0–100°)</span>
+                <span id="l4BadgeJointHip" class="px-1 rounded bg-rose-600 text-white text-[9px]">追蹤中</span>
+              </div>
+              <div id="l4CalibLiveHip" class="text-xl sm:text-2xl font-black text-rose-900 leading-tight mt-0.5">72°</div>
+              <div class="text-[10px] font-extrabold text-emerald-700 mt-0.5">伸 <span id="l4CalibMinHip">60°</span> ↔ 屈 <span id="l4CalibMaxHip">88°</span></div>
+            </button>
+            <button type="button" id="l4CardJointKnee" data-calibjoint="knee"
+              class="l4-calib-joint-card bg-indigo-50/70 rounded-2xl p-2 border-2 border-indigo-200 hover:border-indigo-400 text-center transition">
+              <div class="flex items-center justify-center gap-1 text-[11px] font-black text-indigo-700">
+                <span>膝 (0–150°)</span>
+                <span id="l4BadgeJointKnee" class="hidden px-1 rounded bg-indigo-600 text-white text-[9px]">追蹤中</span>
+              </div>
+              <div id="l4CalibLiveKnee" class="text-xl sm:text-2xl font-black text-indigo-900 leading-tight mt-0.5">85°</div>
+              <div class="text-[10px] font-extrabold text-emerald-700 mt-0.5">伸 <span id="l4CalibMinKnee">20°</span> ↔ 屈 <span id="l4CalibMaxKnee">95°</span></div>
+            </button>
+            <button type="button" id="l4CardJointAnkle" data-calibjoint="ankle"
+              class="l4-calib-joint-card bg-teal-50/70 rounded-2xl p-2 border-2 border-teal-200 hover:border-teal-400 text-center transition">
+              <div class="flex items-center justify-center gap-1 text-[11px] font-black text-teal-700">
+                <span>腳腕 (DF30–PF45)</span>
+                <span id="l4BadgeJointAnkle" class="hidden px-1 rounded bg-teal-600 text-white text-[9px]">追蹤中</span>
+              </div>
+              <div id="l4CalibLiveAnkle" class="text-xl sm:text-2xl font-black text-teal-900 leading-tight mt-0.5">0°</div>
+              <div class="text-[10px] font-extrabold text-emerald-700 mt-0.5"><span id="l4CalibMinAnkle">PF22°</span> ↔ <span id="l4CalibMaxAnkle">DF18°</span></div>
+            </button>
+          </div>
+
+          <!-- 即時雙向關節角度圖表（Live Joint Angle ROM & Waveform Chart） -->
+          <div class="bg-slate-900 rounded-2xl p-2.5 border border-slate-700 shadow-inner">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-extrabold mb-1.5 px-0.5">
+              <span id="l4ChartTitle" class="text-slate-100">📊 即時角度圖表｜髖屈曲（0°–100°）</span>
+              <span id="l4ChartLiftPctBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">抬腿動作進度：0%</span>
             </div>
-            <div class="bg-indigo-50 rounded-2xl p-2.5 border border-indigo-200 text-center">
-              <div class="text-[11px] font-bold text-indigo-700">膝關節 (Knee)</div>
-              <div id="l4CalibLiveKnee" class="text-2xl font-black text-indigo-900 mt-0.5">85°</div>
-              <div class="text-[11px] font-extrabold text-emerald-700 mt-0.5">最高：<span id="l4CalibPeakKnee">102°</span></div>
-            </div>
-            <div class="bg-teal-50 rounded-2xl p-2.5 border border-teal-200 text-center">
-              <div class="text-[11px] font-bold text-teal-700">腳腕 (Ankle)</div>
-              <div id="l4CalibLiveAnkle" class="text-2xl font-black text-teal-900 mt-0.5">0°</div>
-              <div class="text-[11px] font-extrabold text-emerald-700 mt-0.5">最高：<span id="l4CalibPeakAnkle">+14°</span></div>
+            <canvas id="l4CalibChartCanvas" width="560" height="162" class="w-full h-[118px] sm:h-[132px] rounded-xl bg-slate-950 block"></canvas>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-slate-400 mt-1 px-0.5">
+              <span>🟢 綠帶：個人雙向校準範圍</span>
+              <span>🟠 橙虛線：目標觸發線</span>
+              <span>🔵 實時曲線：往返活動即自動擴展雙向極值</span>
             </div>
           </div>
 
-          <!-- 模擬模式專屬：無鏡頭快速試拉最高抬腿角度 -->
-          <div id="l4CalibSimHelper" class="hidden bg-sky-50 rounded-2xl p-2.5 border border-sky-200 space-y-1.5">
-            <div class="flex items-center justify-between text-xs font-extrabold text-sky-900">
-              <span>🧪 無鏡頭模擬校準：拖動模擬抬腿高度</span>
-              <span id="l4CalibSimVal" class="px-2 py-0.5 rounded bg-sky-600 text-white">75°</span>
+          <!-- 模擬模式專屬：全範圍雙向滑桿 ＋ 一鍵自動雙向掃描示範 -->
+          <div id="l4CalibSimHelper" class="hidden bg-sky-50 rounded-2xl p-2 border border-sky-200 space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-extrabold text-sky-900">
+              <span id="l4CalibSimLabel">🧪 模擬雙向校準（髖 0°–100°）：左右拖動測試兩端角度</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnL4SimAutoSweep"
+                  class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-black transition active:scale-95">
+                  🔄 自動雙向掃描
+                </button>
+                <span id="l4CalibSimVal" class="px-2 py-0.5 rounded bg-slate-800 text-white">72°</span>
+              </div>
             </div>
-            <input id="l4CalibSimSlider" type="range" min="65" max="115" step="1" value="75"
+            <input id="l4CalibSimSlider" type="range" min="0" max="100" step="1" value="72"
               class="w-full h-2.5 bg-sky-200 rounded-lg appearance-none cursor-pointer accent-sky-600" />
           </div>
 
           <!-- 難度調節器 -->
-          <div class="bg-cream-50 rounded-2xl p-3 border border-cream-200 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm font-extrabold text-slate-800">調節訓練難度（最高抬腿幅度百分比）：</span>
-              <span id="l4CalibTargetPreview" class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs sm:text-sm font-black">觸發目標：≥ 84°</span>
+          <div class="bg-cream-50 rounded-2xl p-2.5 border border-cream-200 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-extrabold text-slate-800">調節訓練難度（相對個人雙向 ROM 百分比）：</span>
+              <span id="l4CalibTargetPreview" class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-black">觸發目標 (85%)：≥ 84°</span>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <button type="button" data-calibdiff="0.70" class="l4-calib-diff-btn py-1.5 rounded-xl border-2 text-xs font-black bg-white text-slate-700 border-slate-300">70% 輕鬆耐力</button>
@@ -797,7 +834,7 @@
             <p id="l4CalibSafetyNote" class="text-[11px] font-bold text-slate-500">已配合安全保護設定：觸發角度不會高於 THR 安全上限。</p>
 
             <!-- 搵食慢步：校準畫面亦可即場調整維持抬腿秒數（1 / 2 / 3 秒） -->
-            <div id="l4CalibHoldRow" class="hidden pt-2 border-t border-cream-200 flex flex-wrap items-center justify-between gap-2">
+            <div id="l4CalibHoldRow" class="hidden pt-1.5 border-t border-cream-200 flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-amber-900">⏱️ 抬腿維持秒數（取得美食）：</span>
               <div class="flex items-center gap-1.5">
                 <button type="button" data-calibhold="1" class="l4-calib-hold-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-amber-600 text-white border-amber-700 shadow-sm">1 秒</button>
@@ -809,12 +846,12 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button type="button" id="btnL4ResetCalibPeak"
-              class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm border border-slate-300 transition active:scale-95">
-              🔄 重測最高角度
+              class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm border border-slate-300 transition active:scale-95">
+              🔄 歸零重測雙向範圍
             </button>
             <button type="button" id="btnL4ConfirmCalib"
-              class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white font-black text-sm sm:text-base shadow-lg transition active:scale-95">
-              ✅ 鎖定校準，出發荃灣！
+              class="py-2 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white font-black text-sm sm:text-base shadow-lg transition active:scale-95">
+              ✅ 鎖定雙向校準，出發荃灣！
             </button>
           </div>
         </div>
@@ -847,11 +884,11 @@
           </div>
         </div>
 
-        <!-- 三關節迷你讀數 -->
+        <!-- 三關節迷你讀數（高亮目前追蹤中嘅目標關節） -->
         <div class="grid grid-cols-3 gap-1 text-center text-[10px] font-bold">
-          <div class="bg-rose-50 rounded-lg py-0.5 text-rose-900">髖 <span id="l4MiniHip" class="font-black">75°</span></div>
-          <div class="bg-indigo-50 rounded-lg py-0.5 text-indigo-900">膝 <span id="l4MiniKnee" class="font-black">85°</span></div>
-          <div class="bg-teal-50 rounded-lg py-0.5 text-teal-900">腳腕 <span id="l4MiniAnkle" class="font-black">0°</span></div>
+          <div id="l4MiniBoxHip" class="bg-rose-100 border border-rose-400 rounded-lg py-0.5 text-rose-900">髖 <span id="l4MiniHip" class="font-black">75°</span></div>
+          <div id="l4MiniBoxKnee" class="bg-indigo-50 border border-transparent rounded-lg py-0.5 text-indigo-900">膝 <span id="l4MiniKnee" class="font-black">85°</span></div>
+          <div id="l4MiniBoxAnkle" class="bg-teal-50 border border-transparent rounded-lg py-0.5 text-teal-900">腳腕 <span id="l4MiniAnkle" class="font-black">+0°</span></div>
         </div>
 
         <!-- 行程／美食收集列 -->
@@ -909,9 +946,9 @@
               🚴 模擬抬腿達標（前進／拎美食）
             </button>
             <label class="flex items-center gap-1.5 bg-rose-50 px-2 py-1 rounded-xl border border-rose-200 text-[11px] font-extrabold text-rose-900">
-              <span>抬腿角：</span>
-              <input id="simL4AngleSlider" type="range" min="65" max="110" step="1" value="75" class="w-20 sm:w-28 accent-rose-600 cursor-pointer" />
-              <span id="simL4AngleVal" class="w-8 text-right font-black">75°</span>
+              <span id="simL4AngleLabel">髖關節：</span>
+              <input id="simL4AngleSlider" type="range" min="65" max="115" step="1" value="75" class="w-20 sm:w-28 accent-rose-600 cursor-pointer" />
+              <span id="simL4AngleVal" class="w-9 text-right font-black">75°</span>
             </label>
           </div>
         </div>
@@ -1495,21 +1532,32 @@
 
       // 關卡四：荃灣街道下肢活動及耐力訓練狀態
       l4Mode: 'bike',           // 'bike' = 荃灣單車遊 | 'food' = 荃灣名店搵食慢步
+      l4TargetJoint: 'hip',     // 'hip' = 髖關節 | 'knee' = 膝關節 | 'ankle' = 腳腕
       l4CameraView: 'third',    // 'third' = 第三人稱睇全車同步踩踏 | 'pov' = 第一人稱 POV
       l4FoodHoldSec: 1,         // 搵食慢步需維持抬腿秒數：1 / 2 / 3 秒
       l4FoodHoldTimer: 0,       // 目前已維持抬腿秒數
       l4FoodHoldTickStep: 0,
       l4Difficulty: 0.85,       // 0.70 / 0.85 / 0.95
       l4Phase: 'calibration',   // 'calibration' | 'active'
-      l4BaselineHip: 72,
+      l4BaselineHip: 62,
+      l4BaselineKnee: 95,
+      l4BaselineAnkle: -22,
+      l4CalibMinHip: 60,
+      l4CalibMaxHip: 88,
+      l4CalibMinKnee: 20,
+      l4CalibMaxKnee: 95,
+      l4CalibMinAnkle: -22,
+      l4CalibMaxAnkle: 18,
       l4CalibPeakHip: 88,
-      l4CalibPeakKnee: 104,
-      l4CalibPeakAnkle: 14,
-      l4TargetTriggerAngle: 85,
+      l4CalibPeakKnee: 20,
+      l4CalibPeakAnkle: 18,
+      l4AngleHistory: [],
+      l4CalibSweepTimer: 0,
+      l4TargetTriggerAngle: 84,
       l4TriggerArmed: true,
       l4Reps: 0,
       l4DistanceMeters: 0,
-      l4TargetDistance: 120,
+      l4TargetDistance: 140,
       l4FoodIndex: 0,
       l4CollectedFoods: [],
       l4StreetPos: 0,
@@ -1581,72 +1629,170 @@
       '好穩定，繼續保持！'
     ];
 
+    const L4_JOINT_META = {
+      hip: {
+        label: '髖屈曲 (Hip Flexion)',
+        short: '髖屈曲',
+        rangeText: '0°–100°',
+        physMin: 0,
+        physMax: 100,
+        dir: 'up', // 髖屈曲：角度上升 (0° -> 100°) = 抬腿 0% -> 100%
+        minSpan: 10,
+        restDefault: 62,
+        targetSideLabel: '屈髖',
+        restSideLabel: '伸髖',
+        actionCue: '屈髖抬高大腿'
+      },
+      knee: {
+        label: '膝伸展 (Knee Extension)',
+        short: '膝伸展',
+        rangeText: '0°–150°',
+        physMin: 0,
+        physMax: 150,
+        dir: 'down', // 膝伸展：角度下降朝 0° 伸直 (150° -> 0°) = 抬腿伸膝 0% -> 100%
+        minSpan: 12,
+        restDefault: 95,
+        targetSideLabel: '伸膝',
+        restSideLabel: '屈膝',
+        actionCue: '向前伸直小腿'
+      },
+      ankle: {
+        label: '腳腕背屈 (Ankle DF)',
+        short: '腳腕背屈',
+        rangeText: 'DF 30° – PF 45°',
+        physMin: -45, // PF 45°
+        physMax: 30,  // DF 30°
+        dir: 'up', // 腳腕背屈：由 PF 45° (-45°) 向上勾往 DF 30° (+30°) = 0% -> 100%
+        minSpan: 10,
+        restDefault: -20,
+        targetSideLabel: '背屈 DF',
+        restSideLabel: '跖屈 PF',
+        actionCue: '向上勾起腳尖 (DF)'
+      }
+    };
+
     const TSUEN_WAN_STOPS = [
       {
         shop: '路德圍小食',
         street: '路德圍',
+        streetEn: 'LO TAK COURT',
         food: '招牌生煎包',
         icon: '🥟',
         kind: 'bun',
         signBg: '#DC2626',
         signFg: '#FEF08A',
         dist: 14,
-        praise: '正呀！拎到路德圍香脆多汁嘅招牌生煎包啦！'
+        praise: '拎到路德圍招牌生煎包！'
       },
       {
         shop: '嘉樂冰廳',
         street: '新村街',
+        streetEn: 'SAN TSUEN ST',
         food: '巨型蛋牛治',
         icon: '🥪',
         kind: 'sandwich',
         signBg: '#0F766E',
         signFg: '#FFFFFF',
         dist: 28,
-        praise: '好味呀！拎到荃灣老字號嘉樂冰廳嘅巨型蛋牛治！'
+        praise: '拎到嘉樂冰廳巨型蛋牛治！'
       },
       {
         shop: '唯一雲貴川風味',
         street: '四陂坊',
+        streetEn: 'SZE PEI SQUARE',
         food: '招牌酸辣米線',
         icon: '🍜',
         kind: 'noodle',
         signBg: '#B45309',
         signFg: '#FEF9C3',
         dist: 42,
-        praise: '好醒胃呀！拎到四陂坊排隊名店嘅招牌酸辣米線！'
+        praise: '拎到唯一酸辣米線！'
       },
       {
         shop: '民豐粉麵行',
         street: '街市街',
+        streetEn: 'TSUEN WAN MARKET ST',
         food: '手工糯米糍',
         icon: '🍡',
         kind: 'mochi',
         signBg: '#1D4ED8',
         signFg: '#FFFFFF',
         dist: 56,
-        praise: '煙煙韌韌！拎到街市街民豐粉麵行嘅手工糯米糍！'
+        praise: '拎到民豐手工糯米糍！'
       },
       {
         shop: '兆和街懷舊茶記',
         street: '兆和街',
+        streetEn: 'SHIU WO ST',
         food: '絲襪奶茶菠蘿油',
         icon: '🧋',
         kind: 'milktea',
         signBg: '#7C2D12',
         signFg: '#FDE68A',
         dist: 70,
-        praise: '嘆番杯！拎到兆和街茶記嘅絲襪奶茶配菠蘿油！'
+        praise: '拎到絲襪奶茶配菠蘿油！'
       },
       {
         shop: '楊屋道糖水老店',
         street: '楊屋道',
+        streetEn: 'YEUNG UK RD',
         food: '石磨芝麻糊',
         icon: '🥣',
         kind: 'dessert',
         signBg: '#4C1D95',
         signFg: '#F5D0FE',
         dist: 84,
-        praise: '香滑甜美！拎到楊屋道糖水老店嘅石磨黑芝麻糊！'
+        praise: '拎到石磨黑芝麻糊！'
+      },
+      {
+        shop: '南豐紗廠The Mills',
+        street: '白田壩街',
+        streetEn: 'PAK TIN PAR ST',
+        food: '手沖咖啡牛角包',
+        icon: '☕',
+        kind: 'cafe',
+        signBg: '#374151',
+        signFg: '#FDE68A',
+        dist: 98,
+        landmarkStyle: 'mills',
+        praise: '拎到南豐紗廠手沖咖啡牛角包！'
+      },
+      {
+        shop: '荃興徑小食檔',
+        street: '荃興徑',
+        streetEn: 'TSUEN HING PATH',
+        food: '脆皮雞蛋仔',
+        icon: '🧇',
+        kind: 'eggette',
+        signBg: '#EA580C',
+        signFg: '#FEF9C3',
+        dist: 112,
+        praise: '拎到黃金脆皮雞蛋仔！'
+      },
+      {
+        shop: '三棟屋老茶居',
+        street: '古屋街',
+        streetEn: 'KU UK LANE',
+        food: '傳統蝦餃燒賣',
+        icon: '🦐',
+        kind: 'dimsum',
+        signBg: '#166534',
+        signFg: '#FEF08A',
+        dist: 126,
+        landmarkStyle: 'samtunguk',
+        praise: '拎到三棟屋傳統蝦餃燒賣！'
+      },
+      {
+        shop: '荃灣海濱長廊小店',
+        street: '海安路',
+        streetEn: 'HOI ON RD',
+        food: '港式香滑豆腐花',
+        icon: '🍮',
+        kind: 'tofufa',
+        signBg: '#0369A1',
+        signFg: '#FFFFFF',
+        dist: 140,
+        praise: '拎到荃灣海濱香滑豆腐花！'
       }
     ];
 
@@ -2028,7 +2174,7 @@
         this.foregroundGroup = new THREE.Group();
         this.group.add(this.worldTrack, this.foregroundGroup);
 
-        this.segmentLen = 84; // 循環街景全長 84 米，涵蓋 6 大荃灣名店段
+        this.segmentLen = 140; // 循環荃灣真實街景全長 140 米，涵蓋 10 大荃灣名店與地標
         this.wheelSpin = 0;
         this.bellTimer = 0;
         this.flyingFoods = [];
@@ -2077,27 +2223,198 @@
 
       createRoadTexture() {
         const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 512;
+        c.width = 512;
+        c.height = 1024;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(0, 0, 256, 512);
-        // 雙邊黃色路緣線與中線白虛線
-        ctx.fillStyle = '#FACC15';
-        ctx.fillRect(14, 0, 8, 512);
-        ctx.fillRect(234, 0, 8, 512);
-        ctx.fillStyle = '#F8FAFC';
-        for (let y = 20; y < 512; y += 96) {
-          ctx.fillRect(122, y, 12, 48);
+        // 真實香港深灰瀝青路面底色 ＋ 細緻石仔顆粒與車胎痕跡
+        ctx.fillStyle = '#3B4252';
+        ctx.fillRect(0, 0, 512, 1024);
+        for (let i = 0; i < 6500; i++) {
+          const gx = (i * 97) % 512;
+          const gy = (i * 193) % 1024;
+          const v = 50 + (i % 34);
+          ctx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+          ctx.fillRect(gx, gy, 2, 2);
         }
-        // 港式「望左」白色提示橫紋
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ctx.fillRect(36, 460, 184, 18);
+        // 左右車道微暗車胎磨損軌跡
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.fillRect(105, 0, 62, 1024);
+        ctx.fillRect(345, 0, 62, 1024);
+        // 港式雙黃線路緣
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(18, 0, 9, 1024);
+        ctx.fillRect(34, 0, 9, 1024);
+        ctx.fillRect(469, 0, 9, 1024);
+        ctx.fillRect(485, 0, 9, 1024);
+        // 中央白色分界虛線
+        ctx.fillStyle = '#F8FAFC';
+        for (let y = 24; y < 1024; y += 128) {
+          ctx.fillRect(249, y, 14, 62);
+        }
+        // 港式行人過路處「望左 LOOK LEFT」＋斑馬線白條
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        for (let x = 68; x < 444; x += 48) {
+          ctx.fillRect(x, 860, 28, 120);
+        }
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.font = '900 34px "Noto Sans HK", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('望左', 150, 818);
+        ctx.font = '800 18px sans-serif';
+        ctx.fillText('LOOK LEFT', 150, 844);
+        ctx.font = '900 34px "Noto Sans HK", sans-serif';
+        ctx.fillText('望右', 362, 818);
+        ctx.font = '800 18px sans-serif';
+        ctx.fillText('LOOK RIGHT', 362, 844);
+
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(1, 24);
+        tex.repeat.set(1, 22);
         return tex;
+      }
+
+      createSidewalkTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fillRect(0, 0, 256, 256);
+        // 香港行人路環保紅灰聯鎖地磚格紋
+        for (let y = 0; y < 256; y += 32) {
+          for (let x = 0; x < 256; x += 32) {
+            const alt = ((x / 32) + (y / 32)) % 2 === 0;
+            ctx.fillStyle = alt ? '#D6CFC7' : '#C8C0B8';
+            ctx.fillRect(x + 2, y + 2, 28, 28);
+          }
+        }
+        // 港式紅白相間路緣石
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, 0, 12, 256);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 48);
+        return tex;
+      }
+
+      createTongLauFacadeTexture(baseHex, style = 'normal') {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 512);
+
+        if (style === 'mills') {
+          // 南豐紗廠 The Mills：活化工業白灰混凝土配復古紅磚地舖
+          ctx.fillStyle = '#E7E5E4';
+          ctx.fillRect(0, 0, 256, 340);
+          ctx.fillStyle = '#9A3412';
+          ctx.fillRect(0, 340, 256, 172);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 2;
+          for (let y = 340; y < 512; y += 18) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+          }
+          // 經典工業風長格大窗
+          ctx.fillStyle = '#1E293B';
+          for (let r = 0; r < 3; r++) {
+            for (let col = 0; col < 3; col++) {
+              ctx.fillRect(18 + col * 78, 42 + r * 92, 62, 68);
+              ctx.strokeStyle = '#F8FAFC';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(18 + col * 78, 42 + r * 92, 62, 68);
+            }
+          }
+        } else if (style === 'samtunguk') {
+          // 三棟屋博物館：傳統客家青磚圍村牆身
+          ctx.fillStyle = '#64748B';
+          ctx.fillRect(0, 0, 256, 512);
+          ctx.strokeStyle = '#94A3B8';
+          ctx.lineWidth = 2;
+          for (let y = 0; y < 512; y += 22) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+            const off = (y / 22) % 2 === 0 ? 0 : 22;
+            for (let x = off; x < 256; x += 44) {
+              ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 22); ctx.stroke();
+            }
+          }
+          // 中式紅木大門框
+          ctx.fillStyle = '#7F1D1D';
+          ctx.fillRect(78, 340, 100, 172);
+        } else {
+          // 香港荃灣 70-80 年代經典紙皮石唐樓／綜合大廈外牆
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+          ctx.lineWidth = 1;
+          for (let y = 0; y < 512; y += 16) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+          }
+          for (let x = 0; x < 256; x += 16) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+          }
+          // 樓上鋁窗連冷氣機框
+          for (let r = 0; r < 3; r++) {
+            for (let col = 0; col < 3; col++) {
+              const wx = 18 + col * 78;
+              const wy = 34 + r * 96;
+              ctx.fillStyle = '#1E293B';
+              ctx.fillRect(wx, wy, 58, 56);
+              ctx.strokeStyle = '#E2E8F0';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(wx, wy, 58, 56);
+              ctx.fillStyle = '#CBD5E1';
+              ctx.fillRect(wx + 34, wy + 58, 22, 14);
+            }
+          }
+          // 地下熱鬧舖頭玻璃櫥窗
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillRect(16, 360, 224, 138);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(16, 360, 224, 138);
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      createRattanTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#B45309';
+        ctx.fillRect(0, 0, 128, 128);
+        for (let y = 0; y < 128; y += 16) {
+          for (let x = 0; x < 128; x += 16) {
+            ctx.fillStyle = ((x + y) / 16) % 2 === 0 ? '#D97706' : '#92400E';
+            ctx.fillRect(x + 1, y + 1, 14, 14);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        return tex;
+      }
+
+      createHKStreetPlaqueTexture(zhName, enName) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 112;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, 256, 112);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(6, 6, 244, 100);
+        ctx.fillStyle = '#0F172A';
+        ctx.textAlign = 'center';
+        ctx.font = '900 40px "Noto Sans HK", sans-serif';
+        ctx.fillText(zhName, 128, 52);
+        ctx.font = '800 20px sans-serif';
+        ctx.fillText(enName || 'TSUEN WAN', 128, 86);
+        return new THREE.CanvasTexture(c);
       }
 
       buildSkylineAndBackdrop() {
@@ -2148,8 +2465,8 @@
         road.receiveShadow = true;
         seg.add(road);
 
-        // 左右行人路
-        const walkMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.9 });
+        // 左右香港環保磚行人路
+        const walkMat = new THREE.MeshStandardMaterial({ map: this.createSidewalkTexture(), roughness: 0.88 });
         [-4.9, 4.9].forEach(x => {
           const walk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, len), walkMat);
           walk.position.set(x, 0.07, -len / 2);
@@ -2157,10 +2474,12 @@
           seg.add(walk);
         });
 
-        // 香港經典綠色路邊鐵欄杆 + 街燈
-        const railMat = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.5, metalness: 0.25 });
+        // 香港經典綠色路邊鐵欄杆 + 街燈 + 荃灣市區細葉榕行道樹
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.45, metalness: 0.3 });
         const poleMat = new THREE.MeshStandardMaterial({ color: 0x64748B, metalness: 0.5, roughness: 0.4 });
         const lampMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.9 });
+        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x16A34A, roughness: 0.82 });
 
         for (let z = -3; z > -len; z -= 6) {
           [-3.32, 3.32].forEach(rx => {
@@ -2185,101 +2504,120 @@
               bulb.position.set(lx + (lx < 0 ? 0.8 : -0.8), 4.69, z);
               seg.add(pole, arm, bulb);
             });
+          } else if (Math.abs(z) % 18 === 9) {
+            // 荃灣路邊細葉榕行道樹
+            const tx = (Math.abs(z) % 36 === 9) ? -4.1 : 4.1;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.2, 10), trunkMat);
+            trunk.position.set(tx, 1.15, z);
+            const crown1 = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), foliageMat);
+            crown1.position.set(tx, 2.75, z);
+            crown1.scale.set(1.15, 0.82, 1.05);
+            seg.add(trunk, crown1);
           }
         }
 
-        // 荃灣標誌性「天空之城」綠色有蓋行人天橋（每段 2 座橫跨馬路）
-        [-22, -62].forEach((bz, idx) => {
+        // 荃灣標誌性「天空之城」玻璃幕牆綠色有蓋行人天橋（每段 3 座橫跨馬路）
+        [-22, -64, -106].forEach((bz, idx) => {
           const bridge = new THREE.Group();
           bridge.position.set(0, 0, bz);
-          const deck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.45, 2.4), new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.7 }));
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.45, 2.5), new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.7 }));
           deck.position.set(0, 4.4, 0);
-          const roof = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.22, 2.7), new THREE.MeshStandardMaterial({ color: 0x0F766E, roughness: 0.5 }));
-          roof.position.set(0, 6.2, 0);
+          const glassRail = new THREE.Mesh(new THREE.BoxGeometry(9.4, 1.15, 2.42), new THREE.MeshStandardMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.35, roughness: 0.15 }));
+          glassRail.position.set(0, 5.2, 0);
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.24, 2.8), new THREE.MeshStandardMaterial({ color: 0x0F766E, roughness: 0.45 }));
+          roof.position.set(0, 6.25, 0);
+          const labels = [
+            ['荃灣行人天橋 • 眾安街', 'TSUEN WAN SKYWALK'],
+            ['仁濟醫院方向 • 荃灣站', 'YAN CHAI HOSPITAL'],
+            ['南豐紗廠 • 荃灣海濱', 'THE MILLS & PROMENADE']
+          ];
           const sign = new THREE.Mesh(
-            new THREE.PlaneGeometry(4.8, 1.15),
-            new THREE.MeshBasicMaterial({
-              map: this.createSignTexture(
-                idx === 0 ? '荃灣行人天橋 • 眾安街' : '仁濟醫院方向 • 荃灣站',
-                idx === 0 ? 'TSUEN WAN SKYWALK' : 'YAN CHAI HOSPITAL',
-                '#0F766E',
-                '#FFFFFF'
-              )
-            })
+            new THREE.PlaneGeometry(5.2, 1.15),
+            new THREE.MeshBasicMaterial({ map: this.createSignTexture(labels[idx][0], labels[idx][1], '#0F766E', '#FFFFFF') })
           );
-          sign.position.set(0, 5.25, 1.46);
+          sign.position.set(0, 5.28, 1.48);
           [-4.2, 4.2].forEach(px => {
-            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 6.2, 0.55), new THREE.MeshStandardMaterial({ color: 0x94A3B8 }));
-            pillar.position.set(px, 3.1, 0);
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 6.25, 0.55), new THREE.MeshStandardMaterial({ color: 0x94A3B8 }));
+            pillar.position.set(px, 3.12, 0);
             bridge.add(pillar);
           });
-          bridge.add(deck, roof, sign);
+          bridge.add(deck, glassRail, roof, sign);
           seg.add(bridge);
         });
 
-        // 兩旁香港唐樓及 6 大荃灣著名美食名店招牌
-        const facadeColors = [0xFDE68A, 0xFED7AA, 0xE0F2FE, 0xFCE7F3, 0xDCFCE7, 0xEDE9FE];
-        const winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 });
+        // 兩旁真實質感香港唐樓、南豐紗廠、三棟屋博物館及 10 大荃灣著名美食名店招牌
+        const facadePalette = ['#FDE68A', '#FED7AA', '#E0F2FE', '#FCE7F3', '#DCFCE7', '#E2E8F0'];
 
         TSUEN_WAN_STOPS.forEach((stop, i) => {
           const zPos = -stop.dist;
-          const shopSide = (i % 2 === 0) ? -1 : 1; // 左右交替安排荃灣名店
+          const shopSide = (i % 2 === 0) ? -1 : 1;
 
           [-1, 1].forEach(side => {
             const isFeaturedShop = (side === shopSide);
             const bx = side * 6.8;
-            const bHeight = isFeaturedShop ? 7.8 : (6.6 + ((i * 7) % 3) * 1.4);
+            const style = isFeaturedShop ? (stop.landmarkStyle || 'normal') : 'normal';
+            const bHeight = style === 'samtunguk' ? 5.6 : (style === 'mills' ? 8.6 : (isFeaturedShop ? 8.0 : (6.8 + ((i * 7) % 3) * 1.4)));
             const bldg = new THREE.Group();
             bldg.position.set(bx, 0, zPos);
 
+            const facadeTex = this.createTongLauFacadeTexture(facadePalette[(i + (side > 0 ? 2 : 0)) % facadePalette.length], style);
+            const facadeMat = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.85 });
+            const sideWallMat = new THREE.MeshStandardMaterial({ color: style === 'mills' ? 0xD6D3D1 : (style === 'samtunguk' ? 0x64748B : 0xE2E8F0), roughness: 0.9 });
+
             const body = new THREE.Mesh(
-              new THREE.BoxGeometry(3.8, bHeight, 10.2),
-              new THREE.MeshStandardMaterial({ color: facadeColors[(i + (side > 0 ? 2 : 0)) % facadeColors.length], roughness: 0.85 })
+              new THREE.BoxGeometry(3.8, bHeight, 10.6),
+              [
+                side < 0 ? facadeMat : sideWallMat,
+                side > 0 ? facadeMat : sideWallMat,
+                sideWallMat,
+                sideWallMat,
+                sideWallMat,
+                sideWallMat
+              ]
             );
             body.position.y = bHeight / 2;
             body.castShadow = true;
             bldg.add(body);
 
+            // 三棟屋博物館中式綠瓦屋頂特色
+            if (style === 'samtunguk') {
+              const roof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.8, 4), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6 }));
+              roof.rotation.y = Math.PI / 4;
+              roof.scale.set(0.85, 1, 2.0);
+              roof.position.y = bHeight + 0.85;
+              bldg.add(roof);
+            }
+
             // 地舖遮陽篷
             const awning = new THREE.Mesh(
-              new THREE.BoxGeometry(0.95, 0.16, 7.6),
+              new THREE.BoxGeometry(1.0, 0.16, 7.8),
               new THREE.MeshStandardMaterial({ color: isFeaturedShop ? stop.signBg : 0x0D9488, roughness: 0.6 })
             );
-            awning.position.set(-side * 2.15, 2.75, 0);
+            awning.position.set(-side * 2.18, 2.75, 0);
             awning.rotation.z = side * 0.22;
             bldg.add(awning);
 
-            // 窗戶排陣
-            for (let row = 0; row < 2; row++) {
-              for (let col = -1; col <= 1; col++) {
-                const wMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.95), winMat);
-                wMesh.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-                wMesh.position.set(-side * 1.92, 4.2 + row * 1.6, col * 2.6);
-                bldg.add(wMesh);
-              }
-            }
-
-            // 伸出馬路的港式招牌（名店直式霓虹牌 + 橫式店名）
+            // 港式霓虹招牌（名店直式招牌 ＋ 橫式舖面名）與香港黑白路牌
             if (isFeaturedShop) {
               const vSign = new THREE.Mesh(
-                new THREE.BoxGeometry(1.35, 3.3, 0.18),
+                new THREE.BoxGeometry(1.38, 3.4, 0.18),
                 new THREE.MeshBasicMaterial({ map: this.createSignTexture(stop.shop, '', stop.signBg, stop.signFg, true) })
               );
-              vSign.position.set(-side * 2.75, 4.4, 2.2);
+              vSign.position.set(-side * 2.78, 4.6, 2.3);
               bldg.add(vSign);
 
               const hSign = new THREE.Mesh(
-                new THREE.BoxGeometry(0.16, 1.05, 5.2),
+                new THREE.BoxGeometry(0.16, 1.08, 5.4),
                 new THREE.MeshBasicMaterial({ map: this.createSignTexture(stop.shop, `${stop.street} • ${stop.food}`, stop.signBg, stop.signFg, false) })
               );
-              hSign.position.set(-side * 1.98, 3.2, 0);
+              hSign.position.set(-side * 1.98, 3.22, 0);
               bldg.add(hSign);
             } else {
               const streetSign = new THREE.Mesh(
-                new THREE.BoxGeometry(1.8, 0.65, 0.12),
-                new THREE.MeshBasicMaterial({ map: this.createSignTexture(stop.street, 'TSUEN WAN', '#FFFFFF', '#0F172A', false) })
+                new THREE.BoxGeometry(1.85, 0.78, 0.10),
+                new THREE.MeshBasicMaterial({ map: this.createHKStreetPlaqueTexture(stop.street, stop.streetEn) })
               );
-              streetSign.position.set(-side * 2.4, 3.4, 0);
+              streetSign.position.set(-side * 2.4, 3.45, 0);
               bldg.add(streetSign);
             }
 
@@ -2287,7 +2625,7 @@
           });
         });
 
-        // 經典香港紅頂小巴點綴（停靠於街角）
+        // 經典香港紅頂小巴（仁濟街段）與九巴紅色雙層巴士（楊屋道段）點綴
         const minibus = new THREE.Group();
         minibus.position.set(2.3, 0, -34);
         const mbBody = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.35, 3.6), new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.4 }));
@@ -2301,6 +2639,20 @@
         mbFront.position.set(0, 1.48, 1.82);
         minibus.add(mbBody, mbRoof, mbFront);
         seg.add(minibus);
+
+        const kmbBus = new THREE.Group();
+        kmbBus.position.set(-2.25, 0, -90);
+        const busBody = new THREE.Mesh(new THREE.BoxGeometry(1.85, 3.1, 6.2), new THREE.MeshStandardMaterial({ color: 0xB91C1C, roughness: 0.4 }));
+        busBody.position.y = 1.75;
+        const busWinTop = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.85, 5.4), new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.2 }));
+        busWinTop.position.y = 2.65;
+        const busSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.4, 0.42),
+          new THREE.MeshBasicMaterial({ map: this.createSignTexture('40 荃灣站', '', '#0F172A', '#F59E0B') })
+        );
+        busSign.position.set(0, 2.02, 3.12);
+        kmbBus.add(busBody, busWinTop, busSign);
+        seg.add(kmbBus);
 
         return seg;
       }
@@ -2353,7 +2705,7 @@
         const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 });
         const gripMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.78 });
         const leatherMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.62 });
-        const wickerMat = new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.85 });
+        const wickerMat = new THREE.MeshStandardMaterial({ map: this.createRattanTexture(), roughness: 0.85 });
         const tireMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.88 });
 
         // 1. 前輪與後輪（真實滾動轉速）
@@ -2408,8 +2760,20 @@
         headLight.position.set(0, 0.70, -0.58);
         bike.add(rack, tailLight, headLight);
 
-        // 舒適啡色皮革座墊
-        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.28), leatherMat);
+        // 下管運動水樽架 ＋ 藍綠色水樽（提升單車擬真細節）
+        const bottle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.036, 0.034, 0.18, 14),
+          new THREE.MeshStandardMaterial({ color: 0x38BDF8, roughness: 0.35 })
+        );
+        bottle.position.set(0, 0.56, -0.22);
+        bottle.rotation.x = -0.82;
+        const bottleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.035, 12), gripMat);
+        bottleCap.position.set(0, 0.63, -0.29);
+        bottleCap.rotation.x = -0.82;
+        bike.add(bottle, bottleCap);
+
+        // 舒適啡色皮革座墊（含減震座弓）
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.068, 0.29), leatherMat);
         saddle.position.set(0, 1.00, 0.31);
         bike.add(saddle);
 
@@ -2560,35 +2924,50 @@
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
       }
 
-      solveAndPoseRiderLeg(legParts, hipPos, anklePos) {
+      /**
+       * 人體工學 2-Bone 逆向運動學（IK）：
+       * 嚴格確保人類膝蓋永遠朝前（-Z，朝向單車手把方向）自然彎曲，
+       * 下死點維持約 25°–30° 舒適微屈、上死點大腿前抬屈膝約 100°，並附自然腳踝角度（Ankling）
+       */
+      solveAndPoseRiderLeg(legParts, hipPos, anklePos, crankAngle = 0) {
         const L1 = 0.44; // 大腿長度
-        const L2 = 0.42; // 小腿長度
+        const L2 = 0.43; // 小腿長度
         const dy = anklePos.y - hipPos.y;
         const dz = anklePos.z - hipPos.z;
         const dRaw = Math.hypot(dy, dz);
-        const d = THREE.MathUtils.clamp(dRaw, 0.14, L1 + L2 - 0.015);
+        const d = THREE.MathUtils.clamp(dRaw, 0.16, L1 + L2 - 0.018);
 
-        const cosA = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
-        const angleA = Math.acos(cosA);
-        const baseAngle = Math.atan2(dy, dz); // 在 YZ 平面由髖指向腳踝（-Z 為前方）
-        // 向前（-Z）屈膝：在 atan2(y, z) 中令膝蓋向前偏轉
-        const kneeAngle = baseAngle + angleA;
+        // 沿髖→踝單位向量 (uy, uz)
+        const uy = dy / dRaw;
+        const uz = dz / dRaw;
+
+        // 求 YZ 平面垂直向量並強制指向前方 (-Z)，保證人類膝關節絕不向後反屈！
+        let py = -uz;
+        let pz = uy;
+        if (pz > 0) {
+          py = -py;
+          pz = -pz;
+        }
+
+        const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+
         const kneePos = new THREE.Vector3(
           (hipPos.x + anklePos.x) * 0.5,
-          hipPos.y + Math.sin(kneeAngle) * L1,
-          hipPos.z + Math.cos(kneeAngle) * L1
+          hipPos.y + uy * a + py * h,
+          hipPos.z + uz * a + pz * h
         );
 
         this.positionBone(legParts.thigh, hipPos, kneePos);
         legParts.knee.position.copy(kneePos);
         this.positionBone(legParts.shin, kneePos, anklePos);
-        legParts.shoe.position.set(anklePos.x, anklePos.y - 0.015, anklePos.z - 0.035);
+        legParts.shoe.position.set(anklePos.x, anklePos.y - 0.018, anklePos.z - 0.045);
+        legParts.shoe.rotation.x = 0.14 * Math.sin(crankAngle);
       }
 
       updateBicycleKinematics(crankAngle) {
         this.crankAngle = crankAngle;
         this.crankGroup.rotation.x = -crankAngle;
-        // 保持左右腳踏板永遠水平
         this.leftPedalMesh.rotation.x = crankAngle;
         this.rightPedalMesh.rotation.x = crankAngle;
 
@@ -2596,7 +2975,6 @@
         const bbY = 0.34;
         const bbZ = 0.06;
 
-        // 計算左／右腳踏於單車局部空間內的精確座標（對應 rotation.x = -crankAngle）
         const lPedalY = bbY + r * Math.cos(crankAngle);
         const lPedalZ = bbZ - r * Math.sin(crankAngle);
         const rPedalY = bbY - r * Math.cos(crankAngle);
@@ -2604,87 +2982,216 @@
 
         this.solveAndPoseRiderLeg(
           this.riderLeftLeg,
-          new THREE.Vector3(-0.15, 1.06, 0.28),
-          new THREE.Vector3(-0.19, lPedalY + 0.045, lPedalZ)
+          new THREE.Vector3(-0.14, 1.05, 0.29),
+          new THREE.Vector3(-0.19, lPedalY + 0.045, lPedalZ),
+          crankAngle
         );
         this.solveAndPoseRiderLeg(
           this.riderRightLeg,
-          new THREE.Vector3(0.15, 1.06, 0.28),
-          new THREE.Vector3(0.19, rPedalY + 0.045, rPedalZ)
+          new THREE.Vector3(0.14, 1.05, 0.29),
+          new THREE.Vector3(0.19, rPedalY + 0.045, rPedalZ),
+          crankAngle + Math.PI
         );
+      }
+
+      createFoodTexture(kind) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        if (kind === 'pineapple_bun') {
+          // 港式菠蘿包金黃酥脆菱格裂紋皮貼圖
+          ctx.fillStyle = '#D97706';
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = '#92400E';
+          ctx.lineWidth = 6;
+          for (let i = -256; i < 512; i += 32) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i + 256, 0); ctx.lineTo(i, 256); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+          for (let y = 12; y < 256; y += 32) {
+            for (let x = 12; x < 256; x += 32) {
+              ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        } else if (kind === 'egg_beef') {
+          // 嘉樂冰廳滑蛋鹹牛肉紋理
+          ctx.fillStyle = '#FACC15';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 65; i++) {
+            ctx.fillStyle = i % 3 === 0 ? '#991B1B' : (i % 3 === 1 ? '#7F1D1D' : '#FDE047');
+            ctx.fillRect((i * 47) % 240, (i * 31) % 240, 26, 12);
+          }
+        } else if (kind === 'latte') {
+          // 南豐紗廠手沖拿鐵拉花心形紋理
+          ctx.fillStyle = '#92400E';
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.fillStyle = '#FEF3C7';
+          ctx.beginPath(); ctx.arc(104, 112, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(152, 112, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(74, 126); ctx.lineTo(128, 192); ctx.lineTo(182, 126); ctx.fill();
+        } else if (kind === 'chili_soup') {
+          // 唯一雲貴川酸辣米線紅油湯底
+          ctx.fillStyle = '#C2410C';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 90; i++) {
+            ctx.fillStyle = i % 4 === 0 ? '#16A34A' : (i % 4 === 1 ? '#FEFCE8' : '#EA580C');
+            ctx.beginPath(); ctx.arc((i * 53) % 236 + 10, (i * 71) % 236 + 10, 6 + (i % 6), 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // 石磨黑芝麻糊柔滑漩渦
+          const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+          g.addColorStop(0, '#334155');
+          g.addColorStop(0.6, '#1E293B');
+          g.addColorStop(1, '#0F172A');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 256, 256);
+        }
+        return new THREE.CanvasTexture(c);
       }
 
       createTsuenWanFoodMesh(kind) {
         const g = new THREE.Group();
         if (kind === 'bun') {
-          // 路德圍生煎包（竹籠＋3粒白胖金底生煎包＋黑芝麻蔥花）
-          const steamer = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.32, 0.14, 22), new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.7 }));
-          g.add(steamer);
-          const bunMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, roughness: 0.65 });
-          const sesameMat = new THREE.MeshBasicMaterial({ color: 0x16A34A });
-          [[-0.12, 0.08], [0.12, 0.08], [0, -0.11]].forEach(([x, z]) => {
-            const bun = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), bunMat);
-            bun.scale.set(1.05, 0.75, 1.05);
-            bun.position.set(x, 0.12, z);
-            const topDot = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), sesameMat);
-            topDot.position.set(x, 0.20, z);
-            g.add(bun, topDot);
+          // 1. 路德圍生煎包（竹籠＋3粒金底白胖生煎包＋黑芝麻與蔥花）
+          const steamer = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.33, 0.14, 24), new THREE.MeshStandardMaterial({ map: this.createRattanTexture(), roughness: 0.72 }));
+          const liner = new THREE.Mesh(new THREE.CircleGeometry(0.32, 22), new THREE.MeshStandardMaterial({ color: 0xFEF3C7 }));
+          liner.rotation.x = -Math.PI / 2; liner.position.y = 0.072;
+          g.add(steamer, liner);
+          const bunMat = new THREE.MeshStandardMaterial({ color: 0xFEFCE8, roughness: 0.6 });
+          const crispMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.7 });
+          const greenMat = new THREE.MeshBasicMaterial({ color: 0x15803D });
+          const blackMat = new THREE.MeshBasicMaterial({ color: 0x0F172A });
+          [[-0.13, 0.08], [0.13, 0.08], [0, -0.12]].forEach(([x, z]) => {
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.035, 16), crispMat);
+            base.position.set(x, 0.09, z);
+            const bun = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), bunMat);
+            bun.scale.set(1.05, 0.72, 1.05); bun.position.set(x, 0.14, z);
+            const scallion = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), greenMat);
+            scallion.position.set(x + 0.015, 0.22, z);
+            const sesame = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), blackMat);
+            sesame.position.set(x - 0.02, 0.215, z + 0.015);
+            g.add(base, bun, scallion, sesame);
           });
         } else if (kind === 'sandwich') {
-          // 嘉樂冰廳巨型厚切蛋牛治
-          const toastMat = new THREE.MeshStandardMaterial({ color: 0xFDE68A, roughness: 0.75 });
+          // 2. 嘉樂冰廳巨型厚切蛋牛治（港式綠邊瓷碟＋金黃烘底＋超厚滑蛋鹹牛紋理）
+          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 }));
+          plate.position.y = -0.21;
+          const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.012, 8, 28), new THREE.MeshBasicMaterial({ color: 0x15803D }));
+          plateRim.rotation.x = Math.PI / 2; plateRim.position.y = -0.19;
+          const toastMat = new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.78 });
           const crustMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.8 });
-          const eggMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.45 });
-          const beefMat = new THREE.MeshStandardMaterial({ color: 0x991B1B, roughness: 0.65 });
-          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.36), toastMat); b1.position.y = -0.14;
-          const fill = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.34), eggMat); fill.position.y = 0;
-          const beef = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.35), beefMat); beef.position.y = 0.02;
-          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.36), toastMat); b2.position.y = 0.14;
-          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0xFFFFFF }));
-          plate.position.y = -0.20;
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.03, 0.38), crustMat); trim.position.y = 0.175;
-          g.add(plate, b1, fill, beef, b2, trim);
+          const fillMat = new THREE.MeshStandardMaterial({ map: this.createFoodTexture('egg_beef'), roughness: 0.45 });
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.065, 0.36), toastMat); b1.position.y = -0.14;
+          const fill = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.24, 0.35), fillMat); fill.position.y = 0.01;
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.065, 0.36), toastMat); b2.position.y = 0.16;
+          const crust = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.025, 0.38), crustMat); crust.position.y = 0.195;
+          g.add(plate, plateRim, b1, fill, b2, crust);
         } else if (kind === 'noodle') {
-          // 唯一雲貴川招牌酸辣米線（大紅碗＋米線＋紅湯＋竹筷）
-          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.20, 0.26, 22), new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.35 }));
-          const soup = new THREE.Mesh(new THREE.CircleGeometry(0.31, 20), new THREE.MeshStandardMaterial({ color: 0xEA580C, roughness: 0.2 }));
-          soup.rotation.x = -Math.PI / 2; soup.position.y = 0.10;
-          const noodle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 10, 20), new THREE.MeshStandardMaterial({ color: 0xFEFCE8, roughness: 0.5 }));
-          noodle.rotation.x = Math.PI / 2; noodle.position.y = 0.12;
-          const chop1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.58, 8), new THREE.MeshStandardMaterial({ color: 0x92400E }));
-          chop1.rotation.z = 1.25; chop1.position.set(0.10, 0.18, 0.05);
-          const chop2 = chop1.clone(); chop2.position.set(0.10, 0.18, -0.04);
+          // 3. 唯一雲貴川招牌酸辣米線（紅邊大瓷碗＋紅油酸辣湯底紋理＋米線＋竹筷）
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.20, 0.26, 24), new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.3 }));
+          const soup = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshStandardMaterial({ map: this.createFoodTexture('chili_soup'), roughness: 0.22 }));
+          soup.rotation.x = -Math.PI / 2; soup.position.y = 0.105;
+          const noodle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 10, 22), new THREE.MeshStandardMaterial({ color: 0xFEFCE8, roughness: 0.5 }));
+          noodle.rotation.x = Math.PI / 2; noodle.position.y = 0.125;
+          const chop1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.62, 8), new THREE.MeshStandardMaterial({ color: 0x92400E }));
+          chop1.rotation.z = 1.24; chop1.position.set(0.11, 0.18, 0.05);
+          const chop2 = chop1.clone(); chop2.position.set(0.11, 0.18, -0.04);
           g.add(bowl, soup, noodle, chop1, chop2);
         } else if (kind === 'mochi') {
-          // 民豐粉麵行手工糯米糍
-          const tray = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.38), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.4 }));
-          const mochiColors = [0xFEF3C7, 0xFBCFE8, 0xDCFCE7, 0xFDE68A];
-          [[-0.14, -0.08], [0.14, -0.08], [-0.14, 0.09], [0.14, 0.09]].forEach(([x, z], idx) => {
-            const m = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 14), new THREE.MeshStandardMaterial({ color: mochiColors[idx], roughness: 0.85 }));
-            m.scale.set(1.05, 0.72, 1.05);
-            m.position.set(x, 0.09, z);
+          // 4. 民豐粉麵行爆餡手工糯米糍（開心果綠／花生金／黑芝麻／原味）
+          const tray = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.075, 0.42), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35 }));
+          const flavors = [
+            { pos: [-0.15, -0.09], color: 0x86EFAC }, // 開心果糯米糍
+            { pos: [0.15, -0.09], color: 0xFDE68A },  // 花生糯米糍
+            { pos: [-0.15, 0.09], color: 0x334155 },  // 黑芝麻糯米糍
+            { pos: [0.15, 0.09], color: 0xFEF3C7 }    // 傳統椰絲花生
+          ];
+          flavors.forEach(f => {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 14), new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.9 }));
+            m.scale.set(1.06, 0.72, 1.06);
+            m.position.set(f.pos[0], 0.095, f.pos[1]);
             g.add(m);
           });
           g.add(tray);
         } else if (kind === 'milktea') {
-          // 兆和街絲襪奶茶配冰火菠蘿油
-          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.28, 18), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 }));
-          cup.position.set(-0.16, 0.05, 0);
-          const tea = new THREE.Mesh(new THREE.CircleGeometry(0.115, 16), new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.2 }));
-          tea.rotation.x = -Math.PI / 2; tea.position.set(-0.16, 0.195, 0);
-          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.6 }));
-          bun.scale.set(1.05, 0.76, 1.05); bun.position.set(0.18, 0.02, 0);
-          const butter = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.14), new THREE.MeshStandardMaterial({ color: 0xFEF08A, roughness: 0.3 }));
-          butter.position.set(0.24, 0.02, 0.06);
-          g.add(cup, tea, bun, butter);
+          // 5. 兆和街絲襪奶茶（經典黑白厚杯）配金黃酥皮冰火菠蘿油
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.105, 0.28, 20), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.22 }));
+          cup.position.set(-0.18, 0.05, 0);
+          const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.012, 8, 22), new THREE.MeshBasicMaterial({ color: 0xDC2626 }));
+          cupRing.rotation.x = Math.PI / 2; cupRing.position.set(-0.18, 0.17, 0);
+          const tea = new THREE.Mesh(new THREE.CircleGeometry(0.118, 18), new THREE.MeshStandardMaterial({ color: 0x9A3412, roughness: 0.18 }));
+          tea.rotation.x = -Math.PI / 2; tea.position.set(-0.18, 0.192, 0);
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.175, 20, 16), new THREE.MeshStandardMaterial({ map: this.createFoodTexture('pineapple_bun'), roughness: 0.55 }));
+          bun.scale.set(1.06, 0.76, 1.06); bun.position.set(0.19, 0.03, 0);
+          const butter = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.15), new THREE.MeshStandardMaterial({ color: 0xFEF08A, roughness: 0.25 }));
+          butter.position.set(0.25, 0.025, 0.07);
+          g.add(cup, cupRing, tea, bun, butter);
+        } else if (kind === 'dessert') {
+          // 6. 楊屋道石磨黑芝麻糊（青花邊瓷碗＋漩渦黑芝麻＋白瓷湯匙）
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.19, 0.22, 22), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.25 }));
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.015, 8, 24), new THREE.MeshBasicMaterial({ color: 0x1D4ED8 }));
+          rim.rotation.x = Math.PI / 2; rim.position.y = 0.11;
+          const soup = new THREE.Mesh(new THREE.CircleGeometry(0.28, 22), new THREE.MeshStandardMaterial({ map: this.createFoodTexture('sesame'), roughness: 0.2 }));
+          soup.rotation.x = -Math.PI / 2; soup.position.y = 0.095;
+          const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.34), new THREE.MeshStandardMaterial({ color: 0xFFFFFF }));
+          spoon.position.set(0.12, 0.15, 0.06); spoon.rotation.x = -0.35;
+          g.add(bowl, rim, soup, spoon);
+        } else if (kind === 'cafe') {
+          // 7. 南豐紗廠文青手沖咖啡拉花＋酥皮牛角包
+          const board = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.04, 0.42), new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.75 }));
+          board.position.y = -0.10;
+          const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.22, 20), new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.3 }));
+          mug.position.set(-0.16, 0.03, 0);
+          const latteTop = new THREE.Mesh(new THREE.CircleGeometry(0.115, 20), new THREE.MeshStandardMaterial({ map: this.createFoodTexture('latte'), roughness: 0.25 }));
+          latteTop.rotation.x = -Math.PI / 2; latteTop.position.set(-0.16, 0.142, 0);
+          const croissant = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.065, 12, 18, Math.PI * 1.15), new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.55 }));
+          croissant.rotation.x = Math.PI / 2; croissant.position.set(0.17, 0.0, 0.04);
+          g.add(board, mug, latteTop, croissant);
+        } else if (kind === 'eggette') {
+          // 8. 荃興徑黃金脆皮雞蛋仔（紙袋＋15 粒圓球蜂巢蛋仔）
+          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.14), new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.85 }));
+          bag.position.set(0, -0.10, 0);
+          const eggMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.55 });
+          for (let r = 0; r < 3; r++) {
+            for (let c = -2; c <= 2; c++) {
+              const puff = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), eggMat);
+              puff.position.set(c * 0.088 + (r % 2) * 0.025, 0.03 + r * 0.085, 0);
+              g.add(puff);
+            }
+          }
+          g.add(bag);
+        } else if (kind === 'dimsum') {
+          // 9. 三棟屋傳統竹籠蝦餃燒賣
+          const steamer = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.16, 22), new THREE.MeshStandardMaterial({ map: this.createRattanTexture(), roughness: 0.72 }));
+          const siumaiMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.65 });
+          const roeMat = new THREE.MeshBasicMaterial({ color: 0xEA580C });
+          const hargowMat = new THREE.MeshStandardMaterial({ color: 0xFCE7F3, roughness: 0.35 });
+          [[-0.13, -0.07], [0.13, -0.07]].forEach(([x, z]) => {
+            const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.12, 14), siumaiMat);
+            sm.position.set(x, 0.12, z);
+            const roe = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), roeMat);
+            roe.position.set(x, 0.19, z);
+            g.add(sm, roe);
+          });
+          [[-0.12, 0.12], [0.12, 0.12]].forEach(([x, z]) => {
+            const hg = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), hargowMat);
+            hg.scale.set(1.2, 0.72, 0.85);
+            hg.position.set(x, 0.11, z);
+            g.add(hg);
+          });
+          g.add(steamer);
         } else {
-          // 楊屋道石磨黑芝麻糊
-          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.18, 0.22, 20), new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.3 }));
-          const soup = new THREE.Mesh(new THREE.CircleGeometry(0.27, 20), new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.25 }));
-          soup.rotation.x = -Math.PI / 2; soup.position.y = 0.09;
-          const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.32), new THREE.MeshStandardMaterial({ color: 0xFFFFFF }));
-          spoon.position.set(0.12, 0.14, 0.06); spoon.rotation.x = -0.35;
-          g.add(bowl, soup, spoon);
+          // 10. 荃灣海濱香滑豆腐花（白瓷碗＋嫩白豆腐花＋金黃紅糖粉）
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.20, 0.20, 22), new THREE.MeshStandardMaterial({ color: 0xE0F2FE, roughness: 0.25 }));
+          const tofu = new THREE.Mesh(new THREE.CircleGeometry(0.29, 22), new THREE.MeshStandardMaterial({ color: 0xFFFBEB, roughness: 0.18 }));
+          tofu.rotation.x = -Math.PI / 2; tofu.position.y = 0.092;
+          const sugar = new THREE.Mesh(new THREE.CircleGeometry(0.18, 18), new THREE.MeshStandardMaterial({ color: 0xD97706, transparent: true, opacity: 0.72 }));
+          sugar.rotation.x = -Math.PI / 2; sugar.position.y = 0.097;
+          const spoon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.30), new THREE.MeshStandardMaterial({ color: 0xFFFFFF }));
+          spoon.position.set(0.10, 0.14, 0.05); spoon.rotation.x = -0.3;
+          g.add(bowl, tofu, sugar, spoon);
         }
         g.traverse(o => { if (o.isMesh) o.castShadow = true; });
         return g;
@@ -2784,11 +3291,8 @@
           this.frontWheel.rotation.x = -this.wheelSpin;
           this.rearWheel.rotation.x = -this.wheelSpin;
 
-          // 將使用者實時抬腿比例映射到曲柄即時微動（未達標前抬腿即見腳踏同步反應），並疊加踩踏推進轉圈
-          const liftRatio = THREE.MathUtils.clamp(
-            (state.liveActiveLegHip - state.l4BaselineHip) / Math.max(6, state.l4TargetTriggerAngle - state.l4BaselineHip),
-            0, 1.25
-          );
+          // 將所選目標關節（髖屈曲／膝伸展／腳腕背屈）實時動作百分比同步映射到單車曲柄與騎士踩踏
+          const liftRatio = getL4MotionLiftPct() / 100;
           state.l4CrankBaseAngle += dWheel * 0.58;
           const syncedCrank = state.l4CrankBaseAngle + liftRatio * 1.15;
           this.updateBicycleKinematics(syncedCrank);
@@ -4373,20 +4877,25 @@
             const affFlex = state.affectedSide === 'left' ? lHipFlex : rHipFlex;
             state.liveHipFlexion = state.liveHipFlexion * 0.72 + affFlex * 0.28;
 
-            // 膝關節屈曲角度 (Hip-Knee-Ankle) 及 腳腕背屈/跖屈角度 (Knee-Ankle-FootIndex)
-            const lKneeFlex = lAnkle ? Math.max(0, Math.min(155, 180 - this.calcAngle3D(lHip, lKnee, lAnkle))) : 85;
-            const rKneeFlex = rAnkle ? Math.max(0, Math.min(155, 180 - this.calcAngle3D(rHip, rKnee, rAnkle))) : 85;
-            const lAnkleDeg = (lAnkle && lFoot) ? THREE.MathUtils.clamp(90 - this.calcAngle3D(lKnee, lAnkle, lFoot), -30, 35) : 0;
-            const rAnkleDeg = (rAnkle && rFoot) ? THREE.MathUtils.clamp(90 - this.calcAngle3D(rKnee, rAnkle, rFoot), -30, 35) : 0;
+            // 臨床標準關節範圍：髖 0–100°（THR 盾監察仍保留至 145°）、膝 0–150°（0° 完全伸直）、腳腕 PF 45° (-45°) 至 DF 30° (+30°)
+            const lHipClamped = THREE.MathUtils.clamp(lHipFlex, 0, 100);
+            const rHipClamped = THREE.MathUtils.clamp(rHipFlex, 0, 100);
+            const lKneeFlex = lAnkle ? THREE.MathUtils.clamp(180 - this.calcAngle3D(lHip, lKnee, lAnkle), 0, 150) : 90;
+            const rKneeFlex = rAnkle ? THREE.MathUtils.clamp(180 - this.calcAngle3D(rHip, rKnee, rAnkle), 0, 150) : 90;
+            const lAnkleDeg = (lAnkle && lFoot) ? THREE.MathUtils.clamp(90 - this.calcAngle3D(lKnee, lAnkle, lFoot), -45, 30) : 0;
+            const rAnkleDeg = (rAnkle && rFoot) ? THREE.MathUtils.clamp(90 - this.calcAngle3D(rKnee, rAnkle, rFoot), -45, 30) : 0;
 
             const affKnee = state.affectedSide === 'left' ? lKneeFlex : rKneeFlex;
             const affAnkle = state.affectedSide === 'left' ? lAnkleDeg : rAnkleDeg;
             state.liveKneeAngle = state.liveKneeAngle * 0.72 + affKnee * 0.28;
             state.liveAnkleAngle = state.liveAnkleAngle * 0.72 + affAnkle * 0.28;
 
-            // 關卡四（踩單車／慢步）取抬得較高一側嘅三關節角度，方便左右腳交替踏步訓練耐力
-            const useLeftActive = (lHipFlex >= rHipFlex);
-            state.liveActiveLegHip = state.liveActiveLegHip * 0.68 + (useLeftActive ? lHipFlex : rHipFlex) * 0.32;
+            // 依所選目標動作取主動側（髖屈曲取較大值、膝伸展取較接近 0° 者、腳腕背屈取較正值）
+            let useLeftActive = (lHipClamped >= rHipClamped);
+            if (state.l4TargetJoint === 'knee') useLeftActive = (lKneeFlex <= rKneeFlex);
+            else if (state.l4TargetJoint === 'ankle') useLeftActive = (lAnkleDeg >= rAnkleDeg);
+
+            state.liveActiveLegHip = state.liveActiveLegHip * 0.68 + (useLeftActive ? lHipClamped : rHipClamped) * 0.32;
             state.liveActiveLegKnee = state.liveActiveLegKnee * 0.68 + (useLeftActive ? lKneeFlex : rKneeFlex) * 0.32;
             state.liveActiveLegAnkle = state.liveActiveLegAnkle * 0.68 + (useLeftActive ? lAnkleDeg : rAnkleDeg) * 0.32;
 
@@ -5035,21 +5544,310 @@
       }
     }
 
-    /* ---------------- 關卡四：荃灣街道下肢耐力遊（三關節角度校準＋單車／搵食慢步） ---------------- */
-    function computeL4TargetAngle() {
-      const base = state.l4BaselineHip;
-      const peak = Math.max(base + 8, state.l4CalibPeakHip);
-      let target = Math.round(base + (peak - base) * state.l4Difficulty);
-      // 若啟用 THR 屈髖保護盾，自動將觸發目標安全封頂於上限以下，防止訓練迫使病人彎腰超標
-      if (state.thrShieldEnabled) {
-        target = Math.min(target, state.thrThreshold - 2);
+    /* ---------------- 關卡四：荃灣街道下肢耐力遊（雙向 ROM 校準＋即時角度圖表＋髖屈曲／膝伸展／腳腕背屈） ---------------- */
+    function getL4JointMeta(joint = state.l4TargetJoint) {
+      return L4_JOINT_META[joint] || L4_JOINT_META.hip;
+    }
+
+    function formatL4JointDeg(val, joint = state.l4TargetJoint) {
+      const n = Math.round(val);
+      if (joint === 'ankle') {
+        if (n > 0) return `DF ${n}°`;
+        if (n < 0) return `PF ${Math.abs(n)}°`;
+        return '0°';
       }
-      state.l4TargetTriggerAngle = Math.max(base + 5, target);
-      return state.l4TargetTriggerAngle;
+      return `${n}°`;
+    }
+
+    function getL4ActiveJointValue(joint = state.l4TargetJoint) {
+      if (joint === 'knee') return state.liveActiveLegKnee;
+      if (joint === 'ankle') return state.liveActiveLegAnkle;
+      return state.liveActiveLegHip;
+    }
+
+    function getL4CalibBounds(joint = state.l4TargetJoint) {
+      if (joint === 'knee') return { min: state.l4CalibMinKnee, max: state.l4CalibMaxKnee };
+      if (joint === 'ankle') return { min: state.l4CalibMinAnkle, max: state.l4CalibMaxAnkle };
+      return { min: state.l4CalibMinHip, max: state.l4CalibMaxHip };
+    }
+
+    /**
+     * 計算目前目標動作的抬腿完成百分比（0%–100%）：
+     * - 髖關節 (Hip Flexion)：由校準 min 向 max 屈髖上升 = 0% -> 100%
+     * - 膝關節 (Knee Extension)：由校準 max (屈膝) 向 min (伸直 0°) 伸展 = 0% -> 100%
+     * - 腳腕 (Ankle Dorsiflexion)：由校準 min (PF) 向 max (DF) 背屈勾腳 = 0% -> 100%
+     */
+    function getL4MotionLiftPct(joint = state.l4TargetJoint) {
+      const meta = getL4JointMeta(joint);
+      const { min, max } = getL4CalibBounds(joint);
+      const span = Math.max(meta.minSpan, max - min);
+      const cur = getL4ActiveJointValue(joint);
+      const ratio = meta.dir === 'down'
+        ? (max - cur) / span
+        : (cur - min) / span;
+      return Math.max(0, Math.min(100, ratio * 100));
+    }
+
+    function getL4RestPositionForJoint(joint = state.l4TargetJoint) {
+      const meta = getL4JointMeta(joint);
+      const { min, max } = getL4CalibBounds(joint);
+      return meta.dir === 'down' ? max : min;
+    }
+
+    function getL4TargetExtremeForJoint(joint = state.l4TargetJoint) {
+      const meta = getL4JointMeta(joint);
+      const { min, max } = getL4CalibBounds(joint);
+      return meta.dir === 'down' ? min : max;
+    }
+
+    function computeL4TargetAngle() {
+      const meta = getL4JointMeta();
+      const { min, max } = getL4CalibBounds();
+      const span = Math.max(meta.minSpan, max - min);
+      let target;
+      if (meta.dir === 'down') {
+        // 膝伸展：由屈膝端 (max) 往伸直端 (min) 推進 difficulty 百分比
+        target = Math.round(max - span * state.l4Difficulty);
+        const hi = Math.max(meta.physMin, max - 4);
+        target = THREE.MathUtils.clamp(target, meta.physMin, hi);
+      } else {
+        // 髖屈曲 & 腳腕背屈：由 min 往 max 推進 difficulty 百分比
+        target = Math.round(min + span * state.l4Difficulty);
+        if (state.l4TargetJoint === 'hip' && state.thrShieldEnabled) {
+          target = Math.min(target, state.thrThreshold - 2);
+        }
+        const lo = Math.min(meta.physMax, min + 4);
+        target = THREE.MathUtils.clamp(target, lo, meta.physMax);
+      }
+      state.l4TargetTriggerAngle = target;
+      return target;
+    }
+
+    function isL4TargetReached(curVal = getL4ActiveJointValue()) {
+      const meta = getL4JointMeta();
+      return meta.dir === 'down'
+        ? (curVal <= state.l4TargetTriggerAngle)
+        : (curVal >= state.l4TargetTriggerAngle);
+    }
+
+    function drawL4CalibrationChart() {
+      const canvas = document.getElementById('l4CalibChartCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const meta = getL4JointMeta();
+      const { min: cMin, max: cMax } = getL4CalibBounds();
+      const target = computeL4TargetAngle();
+      const curVal = getL4ActiveJointValue();
+      const liftPct = Math.round(getL4MotionLiftPct());
+
+      const titleEl = document.getElementById('l4ChartTitle');
+      if (titleEl) titleEl.textContent = `📊 即時角度圖表｜${meta.label}（標準範圍 ${meta.rangeText}）`;
+      const pctEl = document.getElementById('l4ChartLiftPctBadge');
+      if (pctEl) pctEl.textContent = `${meta.short}進度：${liftPct}%`;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0B1220';
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 56;
+      const padR = 14;
+      const gaugeTop = 8;
+      const gaugeH = 16;
+      const plotTop = 48;
+      const plotBot = H - 14;
+      const plotH = plotBot - plotTop;
+      const plotW = W - padL - padR;
+
+      const norm = (val) => THREE.MathUtils.clamp((val - meta.physMin) / Math.max(1, meta.physMax - meta.physMin), 0, 1);
+
+      // 1. 頂部水平雙向活動範圍儀表條（Full Anatomical Range Gauge）
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(padL, gaugeTop, plotW, gaugeH);
+
+      const gx1 = padL + norm(cMin) * plotW;
+      const gx2 = padL + norm(cMax) * plotW;
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.fillRect(gx1, gaugeTop, Math.max(4, gx2 - gx1), gaugeH);
+      ctx.strokeStyle = '#34D399';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gx1, gaugeTop, Math.max(4, gx2 - gx1), gaugeH);
+
+      // 目標觸發線標記
+      const gTargetX = padL + norm(target) * plotW;
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(gTargetX, gaugeTop - 2);
+      ctx.lineTo(gTargetX, gaugeTop + gaugeH + 2);
+      ctx.stroke();
+
+      // 實時游標圓點
+      const gCurX = padL + norm(curVal) * plotW;
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(gCurX, gaugeTop + gaugeH / 2, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 頂部兩端標籤
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(formatL4JointDeg(meta.physMin), padL, gaugeTop + gaugeH + 10);
+      ctx.textAlign = 'right';
+      ctx.fillText(formatL4JointDeg(meta.physMax), W - padR, gaugeTop + gaugeH + 10);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#6EE7B7';
+      ctx.fillText(`雙向 ROM：${formatL4JointDeg(cMin)} ↔ ${formatL4JointDeg(cMax)}`, padL + plotW / 2, gaugeTop + gaugeH + 10);
+
+      // 2. 下方即時角度波形圖（Scrolling Live Angle Waveform）
+      const valToY = (val) => plotBot - norm(val) * plotH;
+
+      // 背景格線與 Y 軸刻度
+      const ticks = state.l4TargetJoint === 'ankle'
+        ? [-45, -20, 0, 15, 30]
+        : (state.l4TargetJoint === 'knee' ? [0, 45, 90, 120, 150] : [0, 25, 50, 75, 100]);
+
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'right';
+      ticks.forEach(tk => {
+        const y = valToY(tk);
+        ctx.strokeStyle = tk === 0 ? 'rgba(148, 163, 184, 0.38)' : 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText(formatL4JointDeg(tk), padL - 6, y + 3.5);
+      });
+
+      // 綠色半透明雙向校準 ROM 帶狀區
+      const yMax = valToY(cMax);
+      const yMin = valToY(cMin);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.fillRect(padL, yMax, plotW, Math.max(2, yMin - yMax));
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padL, yMax); ctx.lineTo(W - padR, yMax);
+      ctx.moveTo(padL, yMin); ctx.lineTo(W - padR, yMin);
+      ctx.stroke();
+
+      // 橙色虛線：觸發目標角度線
+      const yTarget = valToY(target);
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padL, yTarget);
+      ctx.lineTo(W - padR, yTarget);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#FBBF24';
+      ctx.textAlign = 'left';
+      ctx.fillText(`目標 ${meta.dir === 'down' ? '≤' : '≥'} ${formatL4JointDeg(target)}`, padL + 4, Math.max(plotTop + 10, yTarget - 4));
+
+      // 繪製即時關節角度波形曲線
+      const hist = state.l4AngleHistory;
+      if (hist.length > 1) {
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        const maxPts = 260;
+        const startIdx = Math.max(0, hist.length - maxPts);
+        const count = hist.length - startIdx;
+        for (let i = 0; i < count; i++) {
+          const x = padL + (i / Math.max(1, maxPts - 1)) * plotW;
+          const y = valToY(hist[startIdx + i]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // 最新實時亮點與角度數值
+        const lastX = padL + ((count - 1) / Math.max(1, maxPts - 1)) * plotW;
+        const lastY = valToY(hist[hist.length - 1]);
+        ctx.fillStyle = isL4TargetReached(curVal) ? '#22C55E' : '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    }
+
+    function syncL4TargetJointUI() {
+      const j = state.l4TargetJoint;
+      const meta = getL4JointMeta();
+
+      document.querySelectorAll('.l4-joint-btn').forEach(btn => {
+        const active = btn.dataset.l4joint === j;
+        const activeColor = j === 'knee' ? 'bg-indigo-600 border-indigo-700' : (j === 'ankle' ? 'bg-teal-600 border-teal-700' : 'bg-rose-600 border-rose-700');
+        btn.className = active
+          ? `l4-joint-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black text-white shadow-sm ${activeColor}`
+          : 'l4-joint-btn px-2.5 py-1 rounded-lg border-2 text-xs font-black bg-white text-slate-700 border-slate-300 hover:border-rose-400';
+      });
+
+      const cardCfg = [
+        { key: 'hip', card: 'l4CardJointHip', badge: 'l4BadgeJointHip', active: 'bg-rose-50 border-rose-500 ring-2 ring-rose-400/40 shadow-sm', idle: 'bg-rose-50/60 border-rose-200 hover:border-rose-400' },
+        { key: 'knee', card: 'l4CardJointKnee', badge: 'l4BadgeJointKnee', active: 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-400/40 shadow-sm', idle: 'bg-indigo-50/60 border-indigo-200 hover:border-indigo-400' },
+        { key: 'ankle', card: 'l4CardJointAnkle', badge: 'l4BadgeJointAnkle', active: 'bg-teal-50 border-teal-500 ring-2 ring-teal-400/40 shadow-sm', idle: 'bg-teal-50/60 border-teal-200 hover:border-teal-400' }
+      ];
+      cardCfg.forEach(c => {
+        const el = document.getElementById(c.card);
+        const bg = document.getElementById(c.badge);
+        if (el) el.className = `l4-calib-joint-card rounded-2xl p-2 border-2 text-center transition ${j === c.key ? c.active : c.idle}`;
+        if (bg) bg.classList.toggle('hidden', j !== c.key);
+      });
+
+      const miniBoxMap = [
+        { key: 'hip', id: 'l4MiniBoxHip', active: 'bg-rose-100 border border-rose-500 text-rose-900', idle: 'bg-rose-50/60 border border-transparent text-rose-900/75' },
+        { key: 'knee', id: 'l4MiniBoxKnee', active: 'bg-indigo-100 border border-indigo-500 text-indigo-900', idle: 'bg-indigo-50/60 border border-transparent text-indigo-900/75' },
+        { key: 'ankle', id: 'l4MiniBoxAnkle', active: 'bg-teal-100 border border-teal-500 text-teal-900', idle: 'bg-teal-50/60 border border-transparent text-teal-900/75' }
+      ];
+      miniBoxMap.forEach(m => {
+        const el = document.getElementById(m.id);
+        if (el) el.className = `rounded-lg py-0.5 ${j === m.key ? m.active : m.idle}`;
+      });
+
+      // 同步全範圍雙向滑桿（Hip 0–100° / Knee 0–150° / Ankle PF45 -45° 至 DF30 +30°）
+      const restVal = Math.round(getL4RestPositionForJoint());
+      const calibSlider = document.getElementById('l4CalibSimSlider');
+      const simSlider = document.getElementById('simL4AngleSlider');
+      [calibSlider, simSlider].forEach(sl => {
+        if (!sl) return;
+        sl.min = String(meta.physMin);
+        sl.max = String(meta.physMax);
+        sl.value = String(restVal);
+      });
+      state.simL4LiftAngle = restVal;
+      state.l4AngleHistory = [getL4ActiveJointValue()];
+
+      const calibLbl = document.getElementById('l4CalibSimLabel');
+      if (calibLbl) calibLbl.textContent = `🧪 模擬雙向校準（${meta.label} ${meta.rangeText}）：左右拖動測試兩端`;
+      const calibVal = document.getElementById('l4CalibSimVal');
+      if (calibVal) calibVal.textContent = formatL4JointDeg(restVal);
+      const simLbl = document.getElementById('simL4AngleLabel');
+      if (simLbl) simLbl.textContent = `${meta.short}：`;
+      const simVal = document.getElementById('simL4AngleVal');
+      if (simVal) simVal.textContent = formatL4JointDeg(restVal);
+
+      computeL4TargetAngle();
+      drawL4CalibrationChart();
     }
 
     function getCurrentTsuenWanLandmark(distMeters) {
-      const d = ((distMeters % 84) + 84) % 84;
+      const segLen = 140;
+      const d = ((distMeters % segLen) + segLen) % segLen;
       if (d < 8) return '仁濟街起點';
       for (let i = 0; i < TSUEN_WAN_STOPS.length; i++) {
         if (Math.abs(d - TSUEN_WAN_STOPS[i].dist) <= 7.5) {
@@ -5057,15 +5855,21 @@
         }
       }
       if (d > 18 && d < 26) return '荃灣綠色行人天橋';
+      if (d > 94 && d < 104) return '白田壩街・南豐紗廠';
+      if (d > 122 && d < 132) return '古屋街・三棟屋博物館';
       return '荃灣眾安街大道';
     }
 
     function openLevel4Calibration() {
       state.l4Phase = 'calibration';
-      state.l4BaselineHip = 72;
-      state.l4CalibPeakHip = Math.max(82, Math.round(state.liveActiveLegHip));
-      state.l4CalibPeakKnee = Math.max(92, Math.round(state.liveActiveLegKnee));
-      state.l4CalibPeakAnkle = Math.max(6, Math.round(state.liveActiveLegAnkle));
+      state.l4CalibSweepTimer = 0;
+      state.l4CalibMinHip = Math.min(60, Math.round(state.liveActiveLegHip));
+      state.l4CalibMaxHip = Math.max(88, Math.round(state.liveActiveLegHip));
+      state.l4CalibMinKnee = Math.min(20, Math.round(state.liveActiveLegKnee));
+      state.l4CalibMaxKnee = Math.max(95, Math.round(state.liveActiveLegKnee));
+      state.l4CalibMinAnkle = Math.min(-22, Math.round(state.liveActiveLegAnkle));
+      state.l4CalibMaxAnkle = Math.max(18, Math.round(state.liveActiveLegAnkle));
+      state.l4AngleHistory = [];
       computeL4TargetAngle();
 
       document.getElementById('l4CalibrationOverlay').classList.remove('hidden');
@@ -5075,12 +5879,14 @@
       document.getElementById('l4CalibHoldRow').classList.toggle('hidden', state.l4Mode !== 'food');
       document.getElementById('l4CalibModeTag').textContent = state.l4Mode === 'bike' ? '🚲 荃灣單車遊' : '🍜 荃灣搵食慢步';
 
+      syncL4TargetJointUI();
       syncL4DifficultyButtonsUI();
       syncL4FoodHoldButtonsUI();
       updateLevel4CalibrationUI();
 
-      const prompt = '請坐穩盡量抬高隻腳做校準，再撳鎖定出發荃灣！';
-      setInstructionUI('🎯', prompt, false, '關卡四｜個人抬腿角度校準', 'rehab');
+      const meta = getL4JointMeta();
+      const prompt = `先做雙向活動校準，將${meta.short}來回活動到兩邊最大舒適幅度，再撳鎖定出發！`;
+      setInstructionUI('🎯', prompt, false, `關卡四｜${meta.label} 雙向校準`, 'rehab');
       audioEngine.speak(prompt, { isWarning: false, interrupt: true, lockCounting: false });
     }
 
@@ -5128,49 +5934,65 @@
 
     function updateLevel4CalibrationUI() {
       const target = computeL4TargetAngle();
-      document.getElementById('l4CalibLiveHip').textContent = `${Math.round(state.liveActiveLegHip)}°`;
-      document.getElementById('l4CalibLiveKnee').textContent = `${Math.round(state.liveActiveLegKnee)}°`;
-      const liveAnkle = Math.round(state.liveActiveLegAnkle);
-      document.getElementById('l4CalibLiveAnkle').textContent = `${liveAnkle >= 0 ? '+' : ''}${liveAnkle}°`;
+      const meta = getL4JointMeta();
+      document.getElementById('l4CalibLiveHip').textContent = formatL4JointDeg(state.liveActiveLegHip, 'hip');
+      document.getElementById('l4CalibLiveKnee').textContent = formatL4JointDeg(state.liveActiveLegKnee, 'knee');
+      document.getElementById('l4CalibLiveAnkle').textContent = formatL4JointDeg(state.liveActiveLegAnkle, 'ankle');
 
-      document.getElementById('l4CalibPeakHip').textContent = `${Math.round(state.l4CalibPeakHip)}°`;
-      document.getElementById('l4CalibPeakKnee').textContent = `${Math.round(state.l4CalibPeakKnee)}°`;
-      document.getElementById('l4CalibPeakAnkle').textContent = `${state.l4CalibPeakAnkle >= 0 ? '+' : ''}${Math.round(state.l4CalibPeakAnkle)}°`;
+      document.getElementById('l4CalibMinHip').textContent = formatL4JointDeg(state.l4CalibMinHip, 'hip');
+      document.getElementById('l4CalibMaxHip').textContent = formatL4JointDeg(state.l4CalibMaxHip, 'hip');
+      document.getElementById('l4CalibMinKnee').textContent = formatL4JointDeg(state.l4CalibMinKnee, 'knee');
+      document.getElementById('l4CalibMaxKnee').textContent = formatL4JointDeg(state.l4CalibMaxKnee, 'knee');
+      document.getElementById('l4CalibMinAnkle').textContent = formatL4JointDeg(state.l4CalibMinAnkle, 'ankle');
+      document.getElementById('l4CalibMaxAnkle').textContent = formatL4JointDeg(state.l4CalibMaxAnkle, 'ankle');
 
       const pctLabel = Math.round(state.l4Difficulty * 100);
-      document.getElementById('l4CalibTargetPreview').textContent = `觸發目標 (${pctLabel}%)：≥ ${target}°`;
-      document.getElementById('l4CalibSafetyNote').textContent = state.thrShieldEnabled
-        ? `已配合 THR 保護盾（上限 ${state.thrThreshold}°）：觸發角度安全封頂於 ${state.thrThreshold - 2}° 內。`
-        : 'THR 保護盾已關閉：依個人校準最高抬腿角度調節難度。';
-      document.getElementById('hudL4TargetChip').textContent = `目標 ≥${target}°`;
+      const targetStr = formatL4JointDeg(target);
+      const op = meta.dir === 'down' ? '≤' : '≥';
+      document.getElementById('l4CalibTargetPreview').textContent = `${meta.short}目標 (${pctLabel}%)：${op} ${targetStr}`;
+      document.getElementById('l4CalibSafetyNote').textContent = (state.l4TargetJoint === 'hip' && state.thrShieldEnabled)
+        ? `已配合 THR 保護盾（上限 ${state.thrThreshold}°）：屈髖觸發目標安全封頂於 ${state.thrThreshold - 2}° 內。`
+        : `抬腿動作進度百分比對應【${meta.label}】，雙向活動即實時更新圖表。`;
+      document.getElementById('hudL4TargetChip').textContent = `${meta.short} ${op}${targetStr}`;
+
+      drawL4CalibrationChart();
     }
 
     function confirmLevel4Calibration() {
       computeL4TargetAngle();
+      const meta = getL4JointMeta();
+      const restVal = Math.round(getL4RestPositionForJoint());
       state.l4Phase = 'active';
+      state.l4CalibSweepTimer = 0;
       state.l4TriggerArmed = true;
       state.l4TransitionLock = false;
-      state.simL4LiftAngle = state.l4BaselineHip;
+      state.simL4LiftAngle = restVal;
       const slider = document.getElementById('simL4AngleSlider');
       if (slider) {
-        slider.value = String(state.l4BaselineHip);
-        document.getElementById('simL4AngleVal').textContent = `${state.l4BaselineHip}°`;
+        slider.min = String(meta.physMin);
+        slider.max = String(meta.physMax);
+        slider.value = String(restVal);
+        document.getElementById('simL4AngleVal').textContent = formatL4JointDeg(restVal);
       }
 
       document.getElementById('l4CalibrationOverlay').classList.add('hidden');
       document.getElementById('l4TelemetryHUD').classList.remove('hidden');
-      document.getElementById('l4HudModeTitle').textContent = state.l4Mode === 'bike' ? '🚲 荃灣單車遊' : `🍜 搵食慢步（維持 ${state.l4FoodHoldSec} 秒）`;
+      document.getElementById('l4HudModeTitle').textContent = state.l4Mode === 'bike'
+        ? `🚲 荃灣單車遊（${meta.short}）`
+        : `🍜 搵食慢步（${meta.short}・${state.l4FoodHoldSec}秒）`;
       document.getElementById('l4FoodBag').classList.toggle('hidden', state.l4Mode !== 'food');
 
       state.l4FoodHoldTimer = 0;
       state.l4FoodHoldTickStep = 0;
       scene3D.tsuenWanScene.setMode(state.l4Mode);
       syncL4CameraViewUI();
+      syncL4TargetJointUI();
 
+      const op = meta.dir === 'down' ? '≤' : '≥';
       if (state.l4Mode === 'bike') {
         scene3D.tsuenWanScene.spawnFoodForStop(null);
-        const prompt = `出發！抬腿到 ${state.l4TargetTriggerAngle} 度踩單車前進！`;
-        setInstructionUI('🚲', prompt, false, '關卡四｜荃灣街道踩單車', 'rehab');
+        const prompt = `出發！${meta.actionCue}到 ${formatL4JointDeg(state.l4TargetTriggerAngle)} 踩單車前進！`;
+        setInstructionUI('🚲', `${prompt}（${meta.short} ${op} ${formatL4JointDeg(state.l4TargetTriggerAngle)}）`, false, `關卡四｜荃灣單車遊（${meta.short}）`, 'rehab');
         audioEngine.speak(prompt, { isWarning: false, interrupt: true, lockCounting: true });
       } else {
         prepareCurrentTsuenWanFoodStop(true);
@@ -5181,17 +6003,18 @@
     }
 
     function prepareCurrentTsuenWanFoodStop(isFirst = false) {
+      const meta = getL4JointMeta();
       const stop = TSUEN_WAN_STOPS[state.l4FoodIndex % TSUEN_WAN_STOPS.length];
-      const lapOffset = Math.floor(state.l4FoodIndex / TSUEN_WAN_STOPS.length) * 84;
+      const lapOffset = Math.floor(state.l4FoodIndex / TSUEN_WAN_STOPS.length) * 140;
       state.l4StreetTargetPos = lapOffset + stop.dist - 3.5;
       state.l4FoodHoldTimer = 0;
       state.l4FoodHoldTickStep = 0;
       state.l4TriggerArmed = true;
       scene3D.tsuenWanScene.spawnFoodForStop(stop);
 
-      // 簡短明快廣東話提示：「下一步到［餐廳］取［美食］」加快活動節奏
+      const op = meta.dir === 'down' ? '≤' : '≥';
       const shortPrompt = `下一步到${stop.shop}取${stop.food}！`;
-      const bannerText = `${shortPrompt}（抬腿 ≥ ${state.l4TargetTriggerAngle}° 維持 ${state.l4FoodHoldSec} 秒）`;
+      const bannerText = `${shortPrompt}（${meta.short} ${op} ${formatL4JointDeg(state.l4TargetTriggerAngle)} 維持 ${state.l4FoodHoldSec} 秒）`;
       setInstructionUI(stop.icon, bannerText, false, `荃灣搵食 (${state.l4FoodIndex + 1}/${state.timeLimitMin > 0 ? '循環' : TSUEN_WAN_STOPS.length})`, 'rehab');
       audioEngine.speak(shortPrompt, { isWarning: false, interrupt: true, lockCounting: true });
       updateLevel4TelemetryUI();
@@ -5254,21 +6077,26 @@
     }
 
     function updateLevel4TelemetryUI() {
+      const meta = getL4JointMeta();
       const hip = Math.round(state.liveActiveLegHip);
       const knee = Math.round(state.liveActiveLegKnee);
-      const ankle = Math.round(state.liveActiveLegAnkle);
+      const ankleStr = formatL4JointDeg(state.liveActiveLegAnkle, 'ankle');
+      const curVal = getL4ActiveJointValue();
       const target = state.l4TargetTriggerAngle;
+      const targetStr = formatL4JointDeg(target);
+      const curStr = formatL4JointDeg(curVal);
+      const op = meta.dir === 'down' ? '≤' : '≥';
+      const liftPct = Math.round(getL4MotionLiftPct());
 
-      document.getElementById('hudL4JointsText').textContent = `髖 ${hip}°｜膝 ${knee}°｜腳腕 ${ankle >= 0 ? '+' : ''}${ankle}°`;
-      document.getElementById('hudL4TargetChip').textContent = `目標 ≥${target}°`;
+      document.getElementById('hudL4JointsText').textContent = `髖 ${hip}°｜膝 ${knee}°｜腳腕 ${ankleStr}`;
+      document.getElementById('hudL4TargetChip').textContent = `${meta.short} ${op}${targetStr}`;
 
       document.getElementById('l4MiniHip').textContent = `${hip}°`;
       document.getElementById('l4MiniKnee').textContent = `${knee}°`;
-      document.getElementById('l4MiniAnkle').textContent = `${ankle >= 0 ? '+' : ''}${ankle}°`;
+      document.getElementById('l4MiniAnkle').textContent = ankleStr;
 
-      document.getElementById('l4LiftStateLabel').textContent = `抬腿角：${hip}° / 目標 ${target}°`;
-      const meterPct = Math.max(0, Math.min(100, ((hip - state.l4BaselineHip) / Math.max(5, target - state.l4BaselineHip)) * 100));
-      document.getElementById('l4LiftMeterFill').style.width = `${meterPct}%`;
+      document.getElementById('l4LiftStateLabel').textContent = `${meta.short}：${curStr} (${liftPct}%) / ${op}${targetStr}`;
+      document.getElementById('l4LiftMeterFill').style.width = `${liftPct}%`;
 
       const armEl = document.getElementById('l4ArmBadge');
       if (state.isPromptSpeaking) {
@@ -5276,10 +6104,10 @@
         armEl.textContent = '聽完語音先開始';
       } else if (state.l4TriggerArmed) {
         armEl.className = 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800';
-        armEl.textContent = '就緒！請抬腿';
+        armEl.textContent = `就緒！${meta.actionCue}`;
       } else {
         armEl.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-900';
-        armEl.textContent = '請放下腳重設';
+        armEl.textContent = '請放鬆回位重設';
       }
 
       if (state.l4Mode === 'bike') {
@@ -5288,7 +6116,7 @@
         document.getElementById('l4LandmarkText').textContent = getCurrentTsuenWanLandmark(state.l4StreetPos);
       } else {
         const stop = TSUEN_WAN_STOPS[state.l4FoodIndex % TSUEN_WAN_STOPS.length];
-        document.getElementById('l4DistOrFoodText').textContent = `已取 ${state.l4CollectedFoods.length} 款｜抬腿 ${state.l4Reps} 次`;
+        document.getElementById('l4DistOrFoodText').textContent = `已取 ${state.l4CollectedFoods.length} 款｜達標 ${state.l4Reps} 次`;
         document.getElementById('l4LandmarkText').textContent = stop ? `${stop.street}・${stop.shop}` : '荃灣大街';
         const bag = document.getElementById('l4FoodBag');
         bag.innerHTML = state.l4CollectedFoods.slice(-6).map(item =>
@@ -5298,16 +6126,35 @@
     }
 
     function updateLevel4Logic(dt) {
-      // 模擬模式：處理一鍵脈衝抬腿（踩單車單次輕踏；搵食慢步自動維持所選 1/2/3 秒）
+      const meta = getL4JointMeta();
+      const restVal = getL4RestPositionForJoint();
+
+      // 模擬模式：支援雙向自動掃描（校準用）、一鍵脈衝達標、以及全範圍雙向滑桿
       if (state.trackingMode === 'sim') {
-        if (state.l4SimPulseTimer > 0) {
+        if (state.l4Phase === 'calibration' && state.l4CalibSweepTimer > 0) {
+          state.l4CalibSweepTimer = Math.max(0, state.l4CalibSweepTimer - dt);
+          const p = 1 - (state.l4CalibSweepTimer / 2.6);
+          const sweepLow = state.l4TargetJoint === 'hip' ? 22 : (state.l4TargetJoint === 'knee' ? 10 : -34);
+          const sweepHigh = state.l4TargetJoint === 'hip'
+            ? (state.thrShieldEnabled ? state.thrThreshold - 2 : 94)
+            : (state.l4TargetJoint === 'knee' ? 128 : 24);
+          const mid = (sweepLow + sweepHigh) * 0.5;
+          const amp = (sweepHigh - sweepLow) * 0.5;
+          state.simL4LiftAngle = mid + Math.sin(p * Math.PI * 2) * amp;
+          const calibSlider = document.getElementById('l4CalibSimSlider');
+          if (calibSlider) {
+            calibSlider.value = String(Math.round(state.simL4LiftAngle));
+            document.getElementById('l4CalibSimVal').textContent = formatL4JointDeg(state.simL4LiftAngle);
+          }
+        } else if (state.l4SimPulseTimer > 0) {
           state.l4SimPulseTimer = Math.max(0, state.l4SimPulseTimer - dt);
           const totalDur = Math.max(0.5, state.l4SimPulseDuration || 0.95);
           const elapsed = totalDur - state.l4SimPulseTimer;
-          const peakSim = Math.min(state.thrShieldEnabled ? state.thrThreshold - 1 : 108, state.l4TargetTriggerAngle + 3);
+          const goalEnd = meta.dir === 'down'
+            ? Math.max(meta.physMin, state.l4TargetTriggerAngle - 3)
+            : Math.min((state.l4TargetJoint === 'hip' && state.thrShieldEnabled) ? (state.thrThreshold - 1) : meta.physMax, state.l4TargetTriggerAngle + 3);
           let wave = 0;
           if (state.l4Mode === 'food') {
-            // 0.15s 快速抬起 -> 維持 l4FoodHoldSec + 0.15s -> 0.18s 平滑放下
             const rampUp = 0.15;
             const rampDown = 0.18;
             if (elapsed < rampUp) wave = elapsed / rampUp;
@@ -5316,17 +6163,37 @@
           } else {
             wave = Math.sin((elapsed / totalDur) * Math.PI);
           }
-          state.simL4LiftAngle = state.l4BaselineHip + (peakSim - state.l4BaselineHip) * wave;
+          state.simL4LiftAngle = restVal + (goalEnd - restVal) * wave;
           const slider = document.getElementById('simL4AngleSlider');
           if (slider) {
             slider.value = String(Math.round(state.simL4LiftAngle));
-            document.getElementById('simL4AngleVal').textContent = `${Math.round(state.simL4LiftAngle)}°`;
+            document.getElementById('simL4AngleVal').textContent = formatL4JointDeg(state.simL4LiftAngle);
           }
         }
-        const simDelta = Math.max(0, state.simL4LiftAngle - state.l4BaselineHip);
-        state.liveActiveLegHip = smoothDampScalar(state.liveActiveLegHip, state.simL4LiftAngle, 14, dt);
-        state.liveActiveLegKnee = smoothDampScalar(state.liveActiveLegKnee, 84 + simDelta * 1.15, 14, dt);
-        state.liveActiveLegAnkle = smoothDampScalar(state.liveActiveLegAnkle, Math.min(24, simDelta * 0.65), 14, dt);
+
+        let targetHip = state.l4CalibMinHip;
+        let targetKnee = state.l4CalibMaxKnee;
+        let targetAnkle = 0;
+
+        if (state.l4TargetJoint === 'hip') {
+          targetHip = THREE.MathUtils.clamp(state.simL4LiftAngle, 0, 100);
+          const r = getL4MotionLiftPct('hip') / 100;
+          targetKnee = THREE.MathUtils.lerp(95, 35, r * 0.5);
+          targetAnkle = THREE.MathUtils.lerp(-10, 14, r);
+        } else if (state.l4TargetJoint === 'knee') {
+          targetKnee = THREE.MathUtils.clamp(state.simL4LiftAngle, 0, 150);
+          const r = THREE.MathUtils.clamp((95 - targetKnee) / 85, 0, 1);
+          targetHip = THREE.MathUtils.clamp(68 + r * 14, 0, state.thrShieldEnabled ? state.thrThreshold - 3 : 100);
+          targetAnkle = THREE.MathUtils.lerp(-8, 12, r);
+        } else {
+          targetAnkle = THREE.MathUtils.clamp(state.simL4LiftAngle, -45, 30);
+          targetKnee = 85;
+          targetHip = 70;
+        }
+
+        state.liveActiveLegHip = smoothDampScalar(state.liveActiveLegHip, targetHip, 15, dt);
+        state.liveActiveLegKnee = smoothDampScalar(state.liveActiveLegKnee, targetKnee, 15, dt);
+        state.liveActiveLegAnkle = smoothDampScalar(state.liveActiveLegAnkle, targetAnkle, 15, dt);
         state.liveKneeAngle = state.liveActiveLegKnee;
         state.liveAnkleAngle = state.liveActiveLegAnkle;
       }
@@ -5342,17 +6209,26 @@
         state.l4BikeSpeed = smoothDampScalar(state.l4BikeSpeed, 0, 5.0, dt);
       }
 
-      // 階段一：個人最高角度校準（即時刷新三關節最高峰值）
+      // 階段一：雙向個人關節活動幅度校準（同時捕捉 Min 與 Max 雙向極值＋推入即時波形圖表）
       if (state.l4Phase === 'calibration') {
-        if (state.liveActiveLegHip > state.l4CalibPeakHip) {
-          state.l4CalibPeakHip = Math.min(125, state.liveActiveLegHip);
-        }
-        if (state.liveActiveLegKnee > state.l4CalibPeakKnee) {
-          state.l4CalibPeakKnee = Math.min(145, state.liveActiveLegKnee);
-        }
-        if (state.liveActiveLegAnkle > state.l4CalibPeakAnkle) {
-          state.l4CalibPeakAnkle = Math.min(35, state.liveActiveLegAnkle);
-        }
+        const curHip = THREE.MathUtils.clamp(state.liveActiveLegHip, 0, 100);
+        const curKnee = THREE.MathUtils.clamp(state.liveActiveLegKnee, 0, 150);
+        const curAnkle = THREE.MathUtils.clamp(state.liveActiveLegAnkle, -45, 30);
+
+        if (curHip < state.l4CalibMinHip) state.l4CalibMinHip = curHip;
+        if (curHip > state.l4CalibMaxHip) state.l4CalibMaxHip = curHip;
+        if (curKnee < state.l4CalibMinKnee) state.l4CalibMinKnee = curKnee;
+        if (curKnee > state.l4CalibMaxKnee) state.l4CalibMaxKnee = curKnee;
+        if (curAnkle < state.l4CalibMinAnkle) state.l4CalibMinAnkle = curAnkle;
+        if (curAnkle > state.l4CalibMaxAnkle) state.l4CalibMaxAnkle = curAnkle;
+
+        state.l4CalibPeakHip = state.l4CalibMaxHip;
+        state.l4CalibPeakKnee = state.l4CalibMinKnee;
+        state.l4CalibPeakAnkle = state.l4CalibMaxAnkle;
+
+        state.l4AngleHistory.push(getL4ActiveJointValue());
+        if (state.l4AngleHistory.length > 320) state.l4AngleHistory.shift();
+
         updateLevel4CalibrationUI();
         setHoldBarUI(false);
         return;
@@ -5361,12 +6237,7 @@
       // 階段二：正式遊戲互動
       updateLevel4TelemetryUI();
 
-      if (state.l4TransitionLock) {
-        setHoldBarUI(false);
-        return;
-      }
-
-      if (state.safetyStatus !== 'safe') {
+      if (state.l4TransitionLock || state.safetyStatus !== 'safe') {
         setHoldBarUI(false);
         return;
       }
@@ -5375,7 +6246,7 @@
       if (state.isPromptSpeaking) {
         setHoldBarUI(true, {
           icon: '🔊',
-          label: '廣東話提示播放中… 聽完先開始抬腿計數',
+          label: '廣東話提示播放中… 聽完先開始計數',
           pct: 0,
           style: 'locked'
         });
@@ -5383,31 +6254,34 @@
       }
 
       const target = state.l4TargetTriggerAngle;
-      const resetAngle = state.l4BaselineHip + (target - state.l4BaselineHip) * 0.45;
-      const curHip = state.liveActiveLegHip;
+      const curVal = getL4ActiveJointValue();
+      const targetStr = formatL4JointDeg(target);
+      const curStr = formatL4JointDeg(curVal);
+      const liftPct = Math.round(getL4MotionLiftPct());
+      const op = meta.dir === 'down' ? '≤' : '≥';
+      const reached = isL4TargetReached(curVal);
+      const resetPct = Math.max(22, state.l4Difficulty * 100 * 0.45);
 
       if (state.l4Mode === 'bike') {
         if (!state.l4TriggerArmed) {
-          if (curHip <= resetAngle) state.l4TriggerArmed = true;
-        } else if (curHip >= target) {
+          if (liftPct <= resetPct) state.l4TriggerArmed = true;
+        } else if (reached) {
           triggerLevel4LiftAction();
         }
 
-        const pct = Math.max(0, Math.min(100, ((curHip - state.l4BaselineHip) / Math.max(5, target - state.l4BaselineHip)) * 100));
         setHoldBarUI(true, {
           icon: '🚲',
           label: state.l4TriggerArmed
-            ? `抬腿到 ${target}°（目前 ${Math.round(curHip)}°）同步踩單車前進！`
-            : `已踩動！輕放隻腳（< ${Math.round(resetAngle)}°）準備下一下`,
-          pct,
+            ? `${meta.actionCue} ${op} ${targetStr}（目前 ${curStr}・${liftPct}%）同步踩單車！`
+            : `已踩動！輕放鬆回位（< ${Math.round(resetPct)}%）準備下一下`,
+          pct: liftPct,
           style: state.l4TriggerArmed ? 'active' : 'warn'
         });
       } else {
-        // 搵食慢步：必須維持抬腿達標滿 state.l4FoodHoldSec (1 / 2 / 3 秒) 才取得美食
         const holdGoal = Math.max(1, state.l4FoodHoldSec);
         const stop = TSUEN_WAN_STOPS[state.l4FoodIndex % TSUEN_WAN_STOPS.length];
 
-        if (curHip >= target) {
+        if (reached) {
           state.l4FoodHoldTimer = Math.min(holdGoal, state.l4FoodHoldTimer + dt);
           const ratio = state.l4FoodHoldTimer / holdGoal;
           const tick = Math.floor(ratio * 4);
@@ -5417,7 +6291,7 @@
           }
           setHoldBarUI(true, {
             icon: stop.icon,
-            label: `保持抬腿 ${state.l4FoodHoldTimer.toFixed(1)} / ${holdGoal.toFixed(1)} 秒取「${stop.food}」！`,
+            label: `保持${meta.short} ${state.l4FoodHoldTimer.toFixed(1)} / ${holdGoal.toFixed(1)} 秒取「${stop.food}」！`,
             pct: ratio * 100,
             style: 'active'
           });
@@ -5427,12 +6301,10 @@
         } else {
           state.l4FoodHoldTimer = Math.max(0, state.l4FoodHoldTimer - dt * 1.4);
           if (state.l4FoodHoldTimer <= 0.02) state.l4FoodHoldTickStep = 0;
-          const pct = state.l4FoodHoldTimer > 0.02
-            ? (state.l4FoodHoldTimer / holdGoal) * 100
-            : Math.max(0, Math.min(100, ((curHip - state.l4BaselineHip) / Math.max(5, target - state.l4BaselineHip)) * 100));
+          const pct = state.l4FoodHoldTimer > 0.02 ? (state.l4FoodHoldTimer / holdGoal) * 100 : liftPct;
           setHoldBarUI(true, {
             icon: '🍜',
-            label: `抬高隻腳 ≥ ${target}°（目前 ${Math.round(curHip)}°）並維持 ${holdGoal} 秒取「${stop.food}」`,
+            label: `${meta.actionCue} ${op} ${targetStr}（目前 ${curStr}・${liftPct}%）維持 ${holdGoal} 秒`,
             pct,
             style: 'warn'
           });
@@ -5826,10 +6698,17 @@
       state.l3TransitionLock = false;
 
       state.l4Phase = 'calibration';
-      state.l4BaselineHip = 72;
+      state.l4CalibMinHip = 60;
+      state.l4CalibMaxHip = 88;
+      state.l4CalibMinKnee = 20;
+      state.l4CalibMaxKnee = 95;
+      state.l4CalibMinAnkle = -22;
+      state.l4CalibMaxAnkle = 18;
       state.l4CalibPeakHip = 88;
-      state.l4CalibPeakKnee = 104;
-      state.l4CalibPeakAnkle = 14;
+      state.l4CalibPeakKnee = 20;
+      state.l4CalibPeakAnkle = 18;
+      state.l4AngleHistory = [];
+      state.l4CalibSweepTimer = 0;
       state.l4TriggerArmed = true;
       state.l4Reps = 0;
       state.l4DistanceMeters = 0;
@@ -6027,9 +6906,11 @@
         praiseLine = '做得好好呀！再注意少少姿勢就滿分啦！';
       }
 
+      const l4Meta = getL4JointMeta();
+      const l4Op = l4Meta.dir === 'down' ? '≤' : '≥';
       const l4ExtraLines = state.level === 4 ? [
-        `下肢三關節校準最高角度：髖 ${Math.round(state.l4CalibPeakHip)}°｜膝 ${Math.round(state.l4CalibPeakKnee)}°｜腳腕 ${state.l4CalibPeakAnkle >= 0 ? '+' : ''}${Math.round(state.l4CalibPeakAnkle)}°`,
-        `難度調節：${Math.round(state.l4Difficulty * 100)}%（觸發目標 ≥ ${state.l4TargetTriggerAngle}°）${state.l4Mode === 'food' ? `｜維持秒數：${state.l4FoodHoldSec} 秒` + (state.l4CollectedFoods.length > 0 ? '｜美食：' + state.l4CollectedFoods.join('、') : '') : `｜單車視角：${state.l4CameraView === 'third' ? '第三人稱' : '第一人稱 POV'}`}`
+        `追蹤目標動作：${l4Meta.label}｜雙向校準 ROM：髖 ${Math.round(state.l4CalibMinHip)}°↔${Math.round(state.l4CalibMaxHip)}°｜膝 ${Math.round(state.l4CalibMinKnee)}°↔${Math.round(state.l4CalibMaxKnee)}°｜腳腕 ${formatL4JointDeg(state.l4CalibMinAnkle, 'ankle')}↔${formatL4JointDeg(state.l4CalibMaxAnkle, 'ankle')}`,
+        `難度調節：${Math.round(state.l4Difficulty * 100)}%（觸發目標 ${l4Op} ${formatL4JointDeg(state.l4TargetTriggerAngle)}）${state.l4Mode === 'food' ? `｜維持秒數：${state.l4FoodHoldSec} 秒` + (state.l4CollectedFoods.length > 0 ? '｜美食：' + state.l4CollectedFoods.join('、') : '') : `｜單車視角：${state.l4CameraView === 'third' ? '第三人稱' : '第一人稱 POV'}`}`
       ] : [];
 
       const clinicalSummary = [
@@ -6257,6 +7138,28 @@
         showToast(state.l4CameraView === 'third' ? '👁️ 已切換為第三人稱全車視角' : '🚴 已切換為第一人稱 POV 騎行視角', 'info');
       });
 
+      document.querySelectorAll('.l4-joint-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.l4TargetJoint = btn.dataset.l4joint;
+          syncL4TargetJointUI();
+          updateLevel4CalibrationUI();
+        });
+      });
+
+      document.querySelectorAll('.l4-calib-joint-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.l4TargetJoint = card.dataset.calibjoint;
+          syncL4TargetJointUI();
+          updateLevel4CalibrationUI();
+          const meta = getL4JointMeta();
+          if (state.l4Phase === 'calibration') {
+            const prompt = `先做雙向活動校準，將${meta.short}來回活動到兩邊最大舒適幅度，再撳鎖定出發！`;
+            setInstructionUI('🎯', prompt, false, `關卡四｜${meta.label} 雙向校準`, 'rehab');
+          }
+          showToast(`已切換追蹤目標為【${meta.label}】`, 'info');
+        });
+      });
+
       document.querySelectorAll('.l4-diff-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.l4Difficulty = Number(btn.dataset.l4diff);
@@ -6280,17 +7183,35 @@
 
       const calibSimSlider = document.getElementById('l4CalibSimSlider');
       calibSimSlider.addEventListener('input', () => {
+        state.l4CalibSweepTimer = 0;
         const val = Number(calibSimSlider.value);
         state.simL4LiftAngle = val;
-        document.getElementById('l4CalibSimVal').textContent = `${val}°`;
+        document.getElementById('l4CalibSimVal').textContent = formatL4JointDeg(val);
+      });
+
+      document.getElementById('btnL4SimAutoSweep').addEventListener('click', () => {
+        if (!state.isRunning || state.level !== 4 || state.l4Phase !== 'calibration') return;
+        state.l4CalibSweepTimer = 2.6;
+        showToast(`🔄 正在自動雙向掃描【${getL4JointMeta().label}】全範圍…`, 'info');
       });
 
       document.getElementById('btnL4ResetCalibPeak').addEventListener('click', () => {
-        state.l4CalibPeakHip = Math.max(76, Math.round(state.liveActiveLegHip));
-        state.l4CalibPeakKnee = Math.max(88, Math.round(state.liveActiveLegKnee));
-        state.l4CalibPeakAnkle = Math.max(4, Math.round(state.liveActiveLegAnkle));
+        state.l4CalibSweepTimer = 0;
+        const curHip = Math.round(THREE.MathUtils.clamp(state.liveActiveLegHip, 0, 100));
+        const curKnee = Math.round(THREE.MathUtils.clamp(state.liveActiveLegKnee, 0, 150));
+        const curAnkle = Math.round(THREE.MathUtils.clamp(state.liveActiveLegAnkle, -45, 30));
+        state.l4CalibMinHip = curHip;
+        state.l4CalibMaxHip = curHip;
+        state.l4CalibMinKnee = curKnee;
+        state.l4CalibMaxKnee = curKnee;
+        state.l4CalibMinAnkle = curAnkle;
+        state.l4CalibMaxAnkle = curAnkle;
+        state.l4CalibPeakHip = curHip;
+        state.l4CalibPeakKnee = curKnee;
+        state.l4CalibPeakAnkle = curAnkle;
+        state.l4AngleHistory = [getL4ActiveJointValue()];
         updateLevel4CalibrationUI();
-        showToast('已重設最高角度紀錄，請再次安全抬腿至最高位置！', 'info');
+        showToast('已重設雙向活動紀錄，請來回活動關節至兩端最大舒適角度！', 'info');
       });
 
       document.getElementById('btnL4ConfirmCalib').addEventListener('click', () => {
@@ -6311,10 +7232,8 @@
       document.getElementById('btnSimL4Pulse').addEventListener('click', () => {
         if (!state.isRunning || state.level !== 4) return;
         if (state.l4Phase === 'calibration') {
-          const demoPeak = state.thrShieldEnabled ? state.thrThreshold - 1 : 98;
-          state.simL4LiftAngle = demoPeak;
-          document.getElementById('l4CalibSimSlider').value = String(demoPeak);
-          document.getElementById('l4CalibSimVal').textContent = `${demoPeak}°`;
+          state.l4CalibSweepTimer = 2.6;
+          showToast(`🔄 正在雙向掃描【${getL4JointMeta().label}】活動幅度…`, 'info');
           return;
         }
         if (state.isPromptSpeaking) {
@@ -6329,7 +7248,7 @@
         state.l4SimPulseTimer = 0;
         const val = Number(simL4Slider.value);
         state.simL4LiftAngle = val;
-        document.getElementById('simL4AngleVal').textContent = `${val}°`;
+        document.getElementById('simL4AngleVal').textContent = formatL4JointDeg(val);
       });
 
       // 長柄夾輔助模式切換
